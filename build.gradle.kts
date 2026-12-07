@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.evalart"
-version = "0.3.0"
+version = "0.5.1"
 
 java {
     toolchain {
@@ -30,6 +30,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
     implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:$springdocVersion")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

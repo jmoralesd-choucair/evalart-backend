@@ -20,6 +20,11 @@ final class Routes {
     static final String PRODUCT_ES = PRODUCTS_ES + "/{productId}";
     static final String PRODUCT_EN = PRODUCTS_EN + "/{productId}";
 
+    static final String EVENTS_ES = ES + "/eventos";
+    static final String EVENTS_EN = EN + "/events";
+    static final String FRANCHISE_EVENTS_ES = FRANCHISE_ES + "/eventos";
+    static final String FRANCHISE_EVENTS_EN = FRANCHISE_EN + "/events";
+
     private Routes() {
     }
 }

@@ -4,6 +4,12 @@ spring:
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/franchises}
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 1s
+
   messages:
     basename: messages
     encoding: UTF-8
@@ -18,12 +24,31 @@ app:
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:admin12345}
+  cache:
+    enabled: ${CACHE_ENABLED:true}
+    ttl: ${CACHE_TTL:10m}
+    retry-after: ${CACHE_RETRY_AFTER:30s}
+  events:
+    redis-enabled: ${EVENTS_REDIS_ENABLED:true}
+    heartbeat: 15s
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-components: always
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,mongo
+  health:
+    redis:
+      enabled: false
 
 springdoc:
   swagger-ui:

@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
+import com.evalart.franchises.cache.FranchiseCache;
+import com.evalart.franchises.event.ChangeEventPublisher;
+import com.evalart.franchises.event.EntityChangedEvent;
 import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -21,10 +24,13 @@ import com.evalart.franchises.domain.repository.BranchRepository;
 import com.evalart.franchises.domain.repository.FranchiseRepository;
 import com.evalart.franchises.domain.repository.ProductRepository;
 import com.evalart.franchises.i18n.TranslatedName;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -41,12 +47,18 @@ class FranchiseServiceTest {
     @Mock BranchRepository branches;
     @Mock ProductRepository products;
     @Mock AuditLogService audit;
+    @Mock FranchiseCache cache;
+    @Mock ChangeEventPublisher events;
 
     FranchiseService service;
 
     @BeforeEach
     void setUp() {
-        service = new FranchiseService(franchises, branches, products, audit, CLOCK);
+        service = new FranchiseService(franchises, branches, products, audit, cache, events, CLOCK);
+        when(events.publish(any())).thenReturn(Mono.empty());
+        when(events.publishAll(any())).thenReturn(Mono.empty());
+        when(cache.evict(any())).thenReturn(Mono.empty());
+        when(cache.detail(anyString(), any())).thenAnswer(call -> call.getArgument(1));
         when(franchises.save(any(Franchise.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(branches.save(any(Branch.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(products.save(any(Product.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
@@ -136,6 +148,14 @@ class FranchiseServiceTest {
         verify(audit).record(eq(AuditAction.DELETE), eq("Franchise"), any(), any(), any());
         verify(audit).record(eq(AuditAction.DELETE), eq("Branch"), any(), any(), any());
         verify(audit).record(eq(AuditAction.DELETE), eq("Product"), any(), any(), any());
+        InOrder order = Mockito.inOrder(cache, events);
+        order.verify(cache).evict("f1");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<EntityChangedEvent>> published = ArgumentCaptor.forClass(List.class);
+        order.verify(events).publishAll(published.capture());
+        assertThat(published.getValue()).extracting(EntityChangedEvent::entityType)
+                .containsExactly("Franchise", "Branch", "Product");
+        assertThat(published.getValue()).extracting(EntityChangedEvent::action).containsOnly(AuditAction.DELETE);
     }
 
     @Test
@@ -155,6 +175,12 @@ class FranchiseServiceTest {
         assertThat(branch.getValue().deletedAt()).isNull();
         verify(audit).record(eq(AuditAction.RESTORE), eq("Franchise"), any(), any(), any());
         verify(audit).record(eq(AuditAction.RESTORE), eq("Branch"), any(), any(), any());
+        InOrder order = Mockito.inOrder(cache, events);
+        order.verify(cache).evict("f1");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<EntityChangedEvent>> published = ArgumentCaptor.forClass(List.class);
+        order.verify(events).publishAll(published.capture());
+        assertThat(published.getValue()).extracting(EntityChangedEvent::entityType).containsExactly("Franchise", "Branch");
     }
 
     @Test
