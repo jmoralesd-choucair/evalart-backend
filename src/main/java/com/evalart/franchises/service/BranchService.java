@@ -2,6 +2,7 @@ package com.evalart.franchises.service;
 
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
+import com.evalart.franchises.cache.FranchiseCache;
 import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
 import com.evalart.franchises.domain.model.Branch;
@@ -23,6 +24,7 @@ public class BranchService {
     private final BranchRepository branches;
     private final ProductRepository products;
     private final AuditLogService audit;
+    private final FranchiseCache cache;
     private final Clock clock;
 
     public BranchService(
@@ -30,11 +32,13 @@ public class BranchService {
             BranchRepository branches,
             ProductRepository products,
             AuditLogService audit,
+            FranchiseCache cache,
             Clock clock) {
         this.franchiseService = franchiseService;
         this.branches = branches;
         this.products = products;
         this.audit = audit;
+        this.cache = cache;
         this.clock = clock;
     }
 
@@ -68,14 +72,16 @@ public class BranchService {
                 .then(Mono.fromSupplier(() -> Branch.create(franchiseId, names, clock.instant())))
                 .flatMap(branches::save)
                 .flatMap(saved -> audit.record(AuditAction.CREATE, ENTITY_TYPE, saved.id(), saved.esName(),
-                        NameRules.created(saved.names())).thenReturn(saved));
+                        NameRules.created(saved.names())).thenReturn(saved))
+                .flatMap(saved -> cache.evict(franchiseId).thenReturn(saved));
     }
 
     public Mono<Branch> rename(String franchiseId, String branchId, TranslatedName names) {
         return findActiveById(franchiseId, branchId).flatMap(current -> ensureNamesAvailable(franchiseId, names, current.names())
                 .then(Mono.defer(() -> branches.save(current.renamed(names, clock.instant()))))
                 .flatMap(saved -> audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
-                        NameRules.namesChange(current.names(), saved.names())).thenReturn(saved)));
+                        NameRules.namesChange(current.names(), saved.names())).thenReturn(saved))
+                .flatMap(saved -> cache.evict(franchiseId).thenReturn(saved)));
     }
 
     public Mono<Void> delete(String franchiseId, String branchId) {
@@ -88,7 +94,7 @@ public class BranchService {
                             .concatMap(product -> products.save(product.deletedAt(deletedAt))
                                     .flatMap(saved -> audit.record(AuditAction.DELETE, ProductService.ENTITY_TYPE,
                                             saved.id(), saved.esName(), NameRules.deletedAt(null, deletedAt.toString())))))
-                    .then();
+                    .then(cache.evict(franchiseId));
         });
     }
 
@@ -108,7 +114,9 @@ public class BranchService {
                                     .flatMap(saved -> audit.record(AuditAction.RESTORE, ENTITY_TYPE, saved.id(),
                                             saved.esName(), NameRules.deletedAt(deletedAt.toString(), null))
                                             .thenReturn(saved))
-                                    .flatMap(saved -> restoreProducts(branchId, deletedAt, now).thenReturn(saved));
+                                    .flatMap(saved -> restoreProducts(branchId, deletedAt, now)
+                                            .then(cache.evict(franchiseId))
+                                            .thenReturn(saved));
                         }));
     }
 

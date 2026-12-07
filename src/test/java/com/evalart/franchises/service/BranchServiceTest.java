@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
+import com.evalart.franchises.cache.FranchiseCache;
 import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -38,12 +39,14 @@ class BranchServiceTest {
     @Mock BranchRepository branches;
     @Mock ProductRepository products;
     @Mock AuditLogService audit;
+    @Mock FranchiseCache cache;
 
     BranchService service;
 
     @BeforeEach
     void setUp() {
-        service = new BranchService(franchiseService, branches, products, audit, CLOCK);
+        service = new BranchService(franchiseService, branches, products, audit, cache, CLOCK);
+        when(cache.evict(any())).thenReturn(Mono.empty());
         when(franchiseService.findActiveById("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
         when(franchiseService.findIncludingDeleted("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
         when(branches.save(any(Branch.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
@@ -100,6 +103,7 @@ class BranchServiceTest {
         ArgumentCaptor<Product> product = ArgumentCaptor.forClass(Product.class);
         verify(products).save(product.capture());
         assertThat(product.getValue().deletedAt()).isEqualTo(NOW);
+        verify(cache).evict("f1");
     }
 
     @Test

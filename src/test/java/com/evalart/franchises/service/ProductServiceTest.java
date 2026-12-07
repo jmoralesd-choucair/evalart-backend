@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
+import com.evalart.franchises.cache.FranchiseCache;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.InsufficientStockException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -40,12 +42,15 @@ class ProductServiceTest {
     @Mock ProductRepository products;
     @Mock ProductStockStore stockStore;
     @Mock AuditLogService audit;
+    @Mock FranchiseCache cache;
 
     ProductService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProductService(branchService, franchiseService, products, stockStore, audit, CLOCK);
+        service = new ProductService(branchService, franchiseService, products, stockStore, audit, cache, CLOCK);
+        when(cache.evict(any())).thenReturn(Mono.empty());
+        when(cache.topStock(anyString(), any())).thenAnswer(call -> call.getArgument(1));
         when(branchService.findActiveById("f1", "b1")).thenReturn(Mono.just(branch("b1", "f1", "Centro")));
         when(products.save(any(Product.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(audit.record(any(), anyString(), any(), any(), any())).thenReturn(Mono.empty());
@@ -88,6 +93,7 @@ class ProductServiceTest {
         ArgumentCaptor<Map<String, Object>> changes = ArgumentCaptor.forClass(Map.class);
         verify(audit).record(eq(AuditAction.UPDATE), eq("Product"), any(), any(), changes.capture());
         assertThat(changes.getValue()).containsEntry("stock", Map.of("from", 5, "to", 40));
+        verify(cache).evict("f1");
     }
 
     @Test
@@ -106,6 +112,7 @@ class ProductServiceTest {
         ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
         verify(products).save(saved.capture());
         assertThat(saved.getValue().deletedAt()).isEqualTo(NOW);
+        verify(cache).evict("f1");
     }
 
     @Test
@@ -141,6 +148,7 @@ class ProductServiceTest {
         ArgumentCaptor<Map<String, Object>> changes = ArgumentCaptor.forClass(Map.class);
         verify(audit).record(eq(AuditAction.UPDATE), eq("Product"), any(), any(), changes.capture());
         assertThat(changes.getValue()).containsEntry("stock", Map.of("from", 100, "to", 80));
+        verify(cache).evict("f1");
     }
 
     @Test
@@ -157,6 +165,7 @@ class ProductServiceTest {
                 .verify();
 
         verify(audit).record(eq(AuditAction.STOCK_REJECTED), eq("Product"), any(), any(), any());
+        verify(cache, never()).evict(anyString());
     }
 
     @Test

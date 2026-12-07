@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
+import com.evalart.franchises.cache.FranchiseCache;
 import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -41,12 +42,15 @@ class FranchiseServiceTest {
     @Mock BranchRepository branches;
     @Mock ProductRepository products;
     @Mock AuditLogService audit;
+    @Mock FranchiseCache cache;
 
     FranchiseService service;
 
     @BeforeEach
     void setUp() {
-        service = new FranchiseService(franchises, branches, products, audit, CLOCK);
+        service = new FranchiseService(franchises, branches, products, audit, cache, CLOCK);
+        when(cache.evict(any())).thenReturn(Mono.empty());
+        when(cache.detail(anyString(), any())).thenAnswer(call -> call.getArgument(1));
         when(franchises.save(any(Franchise.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(branches.save(any(Branch.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(products.save(any(Product.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
@@ -136,6 +140,7 @@ class FranchiseServiceTest {
         verify(audit).record(eq(AuditAction.DELETE), eq("Franchise"), any(), any(), any());
         verify(audit).record(eq(AuditAction.DELETE), eq("Branch"), any(), any(), any());
         verify(audit).record(eq(AuditAction.DELETE), eq("Product"), any(), any(), any());
+        verify(cache).evict("f1");
     }
 
     @Test
@@ -155,6 +160,7 @@ class FranchiseServiceTest {
         assertThat(branch.getValue().deletedAt()).isNull();
         verify(audit).record(eq(AuditAction.RESTORE), eq("Franchise"), any(), any(), any());
         verify(audit).record(eq(AuditAction.RESTORE), eq("Branch"), any(), any(), any());
+        verify(cache).evict("f1");
     }
 
     @Test
