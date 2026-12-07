@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'dashboard', ~{::main})}">
+<head><title th:text="#{admin.nav.dashboard}">Panel</title></head>
+<body>
+<main>
+    <h1 th:text="#{admin.nav.dashboard}">Panel</h1>
+    <section class="cards">
+        <a class="card" th:href="@{/admin/franchises}">
+            <span class="card-value" th:text="${dashboard.franchises()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.franchises}">Franquicias activas</span>
+        </a>
+        <div class="card">
+            <span class="card-value" th:text="${dashboard.branches()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.branches}">Sucursales activas</span>
+        </div>
+        <div class="card">
+            <span class="card-value" th:text="${dashboard.products()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.products}">Productos activos</span>
+        </div>
+        <a class="card" th:href="@{/admin/trash}">
+            <span class="card-value" th:text="${dashboard.trashed()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.trashed}">En la papelera</span>
+        </a>
+        <a class="card" th:classappend="${dashboard.missingTranslations() > 0} ? 'card-warn'" th:href="@{/admin/translations}">
+            <span class="card-value" th:text="${dashboard.missingTranslations()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.missing}">Traducciones faltantes</span>
+        </a>
+    </section>
+    <section>
+        <div class="section-head">
+            <h2 th:text="#{admin.dashboard.recent}">Actividad reciente</h2>
+            <a th:href="@{/admin/audit}" th:text="#{admin.dashboard.see-all}">Ver todo</a>
+        </div>
+        <table th:replace="~{admin/fragments :: auditTable(${dashboard.recentActivity()})}"></table>
+    </section>
+</main>
+</body>
+</html>

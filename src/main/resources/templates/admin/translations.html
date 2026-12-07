@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'translations', ~{::main})}">
+<head><title th:text="#{admin.nav.translations}">Traducciones</title></head>
+<body>
+<main th:with="onlyMissing=${translations.onlyMissing()},filterName=${translations.onlyMissing()} ? 'missing' : 'all'">
+    <nav class="crumbs"><a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo; <span th:text="#{admin.nav.translations}">Traducciones</span></nav>
+    <h1 th:text="#{admin.nav.translations}">Traducciones</h1>
+    <section class="cards">
+        <a class="card" th:each="summary : ${translations.summaries()}"
+           th:classappend="${summary.type() == translations.type()} ? 'card-selected'"
+           th:href="@{/admin/translations(type=${summary.type().slug()},filter=${filterName})}">
+            <span class="card-label" th:text="#{'admin.translations.type.' + ${summary.type().slug()}}">Tipo</span>
+            <span class="card-value" th:text="${summary.translatedPercent()} + '%'">100%</span>
+            <span class="progress"><span th:style="'width:' + ${summary.translatedPercent()} + '%'"></span></span>
+            <span class="card-label" th:text="#{admin.translations.summary(${summary.total() - summary.missing()}, ${summary.total()}, ${summary.missing()})}">x</span>
+        </a>
+    </section>
+    <div class="toolbar">
+        <a class="button" th:classappend="${onlyMissing} ? 'primary'"
+           th:href="@{/admin/translations(type=${translations.type().slug()},filter='missing')}" th:text="#{admin.translations.only-missing}">Solo faltantes</a>
+        <a class="button" th:classappend="${!onlyMissing} ? 'primary'"
+           th:href="@{/admin/translations(type=${translations.type().slug()},filter='all')}" th:text="#{admin.translations.all}">Todas</a>
+    </div>
+    <table class="data">
+        <thead>
+        <tr>
+            <th th:text="#{admin.field.es-name}">Español</th>
+            <th th:text="#{admin.translations.location}">Ubicación</th>
+            <th th:text="#{admin.field.en-name}">Inglés</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${translations.rows().items()}" th:attr="data-entity-id=${row.id()}">
+            <td data-field="name" th:text="${row.esName()}">Nombre</td>
+            <td class="muted" th:text="${row.context()}">contexto</td>
+            <td>
+                <form class="inline-form" method="post"
+                      th:action="@{/admin/translations/{type}/{id}(type=${translations.type().slug()},id=${row.id()},filter=${filterName},page=${translations.rows().page()})}">
+                    <input type="hidden" name="franchiseId" th:value="${row.franchiseId()}">
+                    <input type="hidden" name="branchId" th:value="${row.branchId()}">
+                    <input type="text" name="enName" maxlength="100" th:value="${row.enName()}" th:placeholder="#{admin.translations.placeholder}" aria-label="en_name" required>
+                    <button type="submit" class="button" th:text="#{admin.action.save}">Guardar</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${translations.rows().items().isEmpty()}"><td colspan="3" class="empty" th:text="#{admin.translations.empty}">Todo traducido</td></tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{admin/fragments :: pager(${translations.rows()}, @{/admin/translations(type=${translations.type().slug()},filter=${filterName},page=${translations.rows().page() - 1})}, @{/admin/translations(type=${translations.type().slug()},filter=${filterName},page=${translations.rows().page() + 1})})}"></nav>
+</main>
+</body>
+</html>

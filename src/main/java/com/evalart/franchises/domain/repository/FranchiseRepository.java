@@ -18,4 +18,10 @@ public interface FranchiseRepository extends ReactiveCrudRepository<Franchise, S
     Flux<Franchise> findByDeletedAtIsNullAndEnNameIsNull();
 
     Mono<Long> countByDeletedAtIsNullAndEnNameIsNull();
+
+    Flux<Franchise> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
+
+    Mono<Long> countByDeletedAtIsNull();
+
+    Mono<Long> countByDeletedAtIsNotNull();
 }

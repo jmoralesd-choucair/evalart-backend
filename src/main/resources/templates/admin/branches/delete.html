@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'franchises', ~{::main})}">
+<head><title th:text="#{admin.delete.title}">Eliminar</title></head>
+<body>
+<main>
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{id}(id=${franchise.id()})}" th:text="${franchise.nameIn(language)}">Franquicia</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{f}/branches/{b}(f=${franchise.id()},b=${branch.id()})}" th:text="${branch.nameIn(language)}">Sucursal</a> &rsaquo;
+        <span th:text="#{admin.action.delete}">Eliminar</span>
+    </nav>
+    <h1 th:text="#{admin.delete.title}">Eliminar</h1>
+    <div class="confirm">
+        <p th:text="#{admin.delete.branch.question(${branch.nameIn(language)})}">¿Seguro?</p>
+        <ul>
+            <li th:text="#{admin.delete.impact.products(${impact.products()})}">productos</li>
+        </ul>
+        <p class="hint" th:text="#{admin.delete.soft-note}">Se puede restaurar desde la papelera.</p>
+        <form method="post" th:action="@{/admin/franchises/{f}/branches/{b}/delete(f=${franchise.id()},b=${branch.id()})}">
+            <button type="submit" class="button danger" th:text="#{admin.delete.confirm}">Sí, eliminar</button>
+            <a th:href="@{/admin/franchises/{f}/branches/{b}(f=${franchise.id()},b=${branch.id()})}" th:text="#{admin.action.cancel}">Cancelar</a>
+        </form>
+    </div>
+</main>
+</body>
+</html>

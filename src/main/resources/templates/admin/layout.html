@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, active, content)" th:lang="${language.code()}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">Admin</title>
+    <link rel="stylesheet" th:href="@{/admin/admin.css}">
+    <script th:src="@{/admin/live.js}" defer></script>
+</head>
+<body th:attr="data-events-url=${eventsUrl}">
+<header class="topbar">
+    <a class="brand" th:href="@{/admin}"><span class="brand-mark">F</span> <span th:text="#{admin.brand}">Franchises</span></a>
+    <div class="topbar-right">
+        <span id="live-badge" class="live-badge live-off" th:attr="data-text-on=#{admin.live.on},data-text-off=#{admin.live.off}"
+              th:text="#{admin.live.off}">Desconectado</span>
+        <nav class="lang-switch" aria-label="Language">
+            <a th:href="${languageUrls.es}" th:classappend="${language.code() == 'es'} ? 'active'">ES</a>
+            <a th:href="${languageUrls.en}" th:classappend="${language.code() == 'en'} ? 'active'">EN</a>
+        </nav>
+        <span class="whoami" th:text="${username}">admin</span>
+        <form th:action="@{/admin/logout}" method="post" class="logout">
+            <button type="submit" class="link-button" th:text="#{admin.logout}">Salir</button>
+        </form>
+    </div>
+</header>
+<div class="shell">
+    <aside class="sidebar">
+        <nav>
+            <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'" th:text="#{admin.nav.dashboard}">Panel</a>
+            <a th:href="@{/admin/franchises}" th:classappend="${active == 'franchises'} ? 'active'" th:text="#{admin.nav.franchises}">Franquicias</a>
+            <a th:href="@{/admin/translations}" th:classappend="${active == 'translations'} ? 'active'" th:text="#{admin.nav.translations}">Traducciones</a>
+            <a th:href="@{/admin/audit}" th:classappend="${active == 'audit'} ? 'active'" th:text="#{admin.nav.audit}">Bitácora</a>
+            <a th:href="@{/admin/trash}" th:classappend="${active == 'trash'} ? 'active'" th:text="#{admin.nav.trash}">Papelera</a>
+        </nav>
+    </aside>
+    <div class="content">
+        <div th:each="flash : ${flashes}" th:classappend="'flash-' + ${flash.type}" class="flash" role="alert" th:text="${flash.text}"></div>
+        <th:block th:replace="${content}">content</th:block>
+    </div>
+</div>
+</body>
+</html>

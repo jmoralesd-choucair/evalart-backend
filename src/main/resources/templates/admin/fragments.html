@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="nameFields(form)">
+    <div class="field">
+        <label for="esName" th:text="#{admin.field.es-name}">Nombre (es)</label>
+        <input id="esName" name="esName" type="text" maxlength="100" required th:value="${form.esName()}" autofocus>
+    </div>
+    <div class="field">
+        <label for="enName" th:text="#{admin.field.en-name}">Name (en)</label>
+        <input id="enName" name="enName" type="text" maxlength="100" th:value="${form.enName()}">
+        <p class="hint" th:text="#{admin.field.en-name.hint}">Opcional.</p>
+    </div>
+</th:block>
+
+<table th:fragment="auditTable(rows)" class="data audit">
+    <thead>
+    <tr>
+        <th th:text="#{admin.audit.when}">Fecha</th>
+        <th th:text="#{admin.audit.actor}">Actor</th>
+        <th th:text="#{admin.audit.action}">Acción</th>
+        <th th:text="#{admin.audit.entity}">Entidad</th>
+        <th th:text="#{admin.audit.changes}">Cambios</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${rows}">
+        <td class="nowrap" th:text="${row.timestamp()}">2026-01-01 10:00:00</td>
+        <td th:text="${row.actor()}">admin</td>
+        <td><span class="badge" th:classappend="'badge-' + ${row.actionStyle()}" th:text="${row.action()}">UPDATE</span></td>
+        <td>
+            <span class="muted" th:text="#{'entity.' + ${row.entityType()}}">Producto</span>
+            <strong th:text="${row.entityName()}">Nombre</strong>
+            <a class="id" th:href="@{/admin/audit(entityType=${row.entityType()},entityId=${row.entityId()})}" th:text="${row.entityId()}">id</a>
+        </td>
+        <td>
+            <ul class="diff" th:if="${!row.changes().isEmpty()}">
+                <li th:each="change : ${row.changes()}">
+                    <code th:text="${change.field()}">field</code>
+                    <th:block th:if="${change.transition()}">
+                        <span class="from" th:text="${change.from()}">a</span>
+                        <span class="arrow">&rarr;</span>
+                        <span class="to" th:text="${change.to()}">b</span>
+                    </th:block>
+                    <th:block th:unless="${change.transition()}">
+                        <span class="to" th:text="${change.to()}">b</span>
+                    </th:block>
+                </li>
+            </ul>
+        </td>
+    </tr>
+    <tr th:if="${rows.isEmpty()}"><td colspan="5" class="empty" th:text="#{admin.audit.empty}">Sin registros</td></tr>
+    </tbody>
+</table>
+
+<nav th:fragment="pager(result, previousUrl, nextUrl)" class="pager" th:if="${result.totalPages() > 1}">
+    <a th:if="${result.hasPrevious()}" th:href="${previousUrl}" class="button" th:text="#{admin.pager.previous}">Anterior</a>
+    <span th:text="#{admin.pager.status(${result.page() + 1}, ${result.totalPages()}, ${result.total()})}">1 / 1</span>
+    <a th:if="${result.hasNext()}" th:href="${nextUrl}" class="button" th:text="#{admin.pager.next}">Siguiente</a>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'franchises', ~{::main})}">
+<head><title th:text="${product != null} ? #{admin.product.edit} : #{admin.product.add}">Producto</title></head>
+<body>
+<main th:attr="data-entity-id=${product != null} ? ${product.id()} : null">
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{id}(id=${franchise.id()})}" th:text="${franchise.nameIn(language)}">Franquicia</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{f}/branches/{b}(f=${franchise.id()},b=${branch.id()})}" th:text="${branch.nameIn(language)}">Sucursal</a> &rsaquo;
+        <span th:text="${product != null} ? ${product.nameIn(language)} : #{admin.action.add}">Nuevo</span>
+    </nav>
+
+    <h1 th:if="${product == null}" th:text="#{admin.product.add}">Agregar producto</h1>
+    <div th:if="${product != null}" class="section-head">
+        <h1><span data-field="name" th:text="${product.nameIn(language)}">Producto</span></h1>
+        <a class="button danger"
+           th:href="@{/admin/franchises/{f}/branches/{b}/products/{p}/delete(f=${franchise.id()},b=${branch.id()},p=${product.id()})}"
+           th:text="#{admin.action.delete}">Eliminar</a>
+    </div>
+
+    <div th:class="${product != null} ? 'two-columns' : ''">
+        <section>
+            <h2 th:if="${product != null}" th:text="#{admin.product.names}">Nombres</h2>
+            <form class="panel-form" method="post"
+                  th:action="${product != null} ? @{/admin/franchises/{f}/branches/{b}/products/{p}/edit(f=${franchise.id()},b=${branch.id()},p=${product.id()})} : @{/admin/franchises/{f}/branches/{b}/products(f=${franchise.id()},b=${branch.id()})}">
+                <th:block th:replace="~{admin/fragments :: nameFields(${form})}"></th:block>
+                <div class="field" th:if="${product == null}">
+                    <label for="stock" th:text="#{admin.field.stock}">Stock</label>
+                    <input id="stock" name="stock" type="number" min="0" max="1000000" value="0" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="button primary" th:text="#{admin.action.save}">Guardar</button>
+                    <a th:href="@{/admin/franchises/{f}/branches/{b}(f=${franchise.id()},b=${branch.id()})}" th:text="#{admin.action.cancel}">Cancelar</a>
+                </div>
+            </form>
+        </section>
+
+        <section th:if="${product != null}">
+            <h2 th:text="#{admin.product.stock}">Stock</h2>
+            <p class="stock-now"><span data-field="stock" class="stock-value" th:text="${product.stock()}">0</span>
+                <span class="muted" th:text="#{admin.product.version(${product.version()})}">versión</span></p>
+
+            <form class="panel-form" method="post"
+                  th:action="@{/admin/franchises/{f}/branches/{b}/products/{p}/stock(f=${franchise.id()},b=${branch.id()},p=${product.id()})}">
+                <h3 th:text="#{admin.product.set-stock}">Fijar stock</h3>
+                <p class="hint" th:text="#{admin.product.set-stock.hint}">Valor absoluto.</p>
+                <input type="hidden" name="version" th:value="${product.version()}">
+                <div class="field inline">
+                    <label for="setStock" class="sr-only" th:text="#{admin.field.stock}">Stock</label>
+                    <input id="setStock" name="stock" type="number" min="0" max="1000000" th:value="${product.stock()}" required>
+                    <button type="submit" class="button" th:text="#{admin.product.set-stock.submit}">Fijar</button>
+                </div>
+            </form>
+
+            <form class="panel-form" method="post"
+                  th:action="@{/admin/franchises/{f}/branches/{b}/products/{p}/movements(f=${franchise.id()},b=${branch.id()},p=${product.id()})}">
+                <h3 th:text="#{admin.product.movement}">Movimiento de stock</h3>
+                <p class="hint" th:text="#{admin.product.movement.hint}">Positivo suma, negativo resta.</p>
+                <div class="field inline">
+                    <label for="delta" class="sr-only" th:text="#{admin.field.delta}">Delta</label>
+                    <input id="delta" name="delta" type="number" min="-1000000" max="1000000" placeholder="-5 / +20" required>
+                    <button type="submit" class="button" th:text="#{admin.product.movement.submit}">Aplicar</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>
