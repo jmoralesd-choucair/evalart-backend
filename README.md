@@ -325,7 +325,7 @@ Con otro orden de llegada, partiendo de 100: `-80` (queda 20), `-5` (queda 15) y
 ./gradlew build     # compila, prueba y empaqueta
 ```
 
-Las pruebas de integración usan Testcontainers (MongoDB y Redis), por lo que **requieren Docker en ejecución**; si no hay Docker se omiten. En total hay **145 pruebas** (`@Test`):
+Las pruebas de integración usan Testcontainers (MongoDB y Redis), por lo que **requieren Docker en ejecución**; si no hay Docker se omiten. En total hay **191 pruebas** (`@Test`): 83 unitarias, 29 de capa web y 79 de integración.
 
 | Tipo | Ubicación | Qué cubre |
 |------|-----------|-----------|
@@ -975,7 +975,7 @@ docker compose start redis
 
 ![Salida de gradlew test](docs/images/140-pruebas-gradle-test.png)
 
-**2.** Informe HTML en `build/reports/tests/test/index.html` (aquí: 191 pruebas, 0 fallos, 100 % de éxito; el número incluye las pruebas parametrizadas).
+**2.** Informe HTML en `build/reports/tests/test/index.html` (aquí: 191 pruebas, 0 fallos, 100 % de éxito).
 
 ```text
 # se abre el archivo en el navegador
