@@ -48,10 +48,11 @@ resource "aws_apprunner_service" "this" {
         port = "8080"
         runtime_environment_variables = merge(
           {
-            SERVER_PORT    = "8080"
-            MONGODB_URI    = var.mongodb_uri
-            ADMIN_USERNAME = var.admin_username
-            ADMIN_PASSWORD = var.admin_password
+            SERVER_PORT        = "8080"
+            MONGODB_URI        = var.mongodb_uri
+            ADMIN_AUTH_ENABLED = tostring(var.admin_auth_enabled)
+            ADMIN_USERNAME     = var.admin_username
+            ADMIN_PASSWORD     = var.admin_password
           },
           var.soft_delete_retention == "" ? {} : { SOFT_DELETE_RETENTION = var.soft_delete_retention }
         )

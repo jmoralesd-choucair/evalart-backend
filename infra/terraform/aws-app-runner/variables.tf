@@ -22,6 +22,12 @@ variable "mongodb_uri" {
   sensitive   = true
 }
 
+variable "admin_auth_enabled" {
+  description = "Value for ADMIN_AUTH_ENABLED. The application defaults to an open panel, but this deployment is reachable from the internet, so the login stays on unless you explicitly turn it off."
+  type        = bool
+  default     = true
+}
+
 variable "admin_username" {
   description = "Admin panel username."
   type        = string
