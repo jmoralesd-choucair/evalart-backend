@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${language.code()}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{admin.login.title}">Ingresar</title>
+    <link rel="stylesheet" th:href="@{/admin/admin.css}">
+</head>
+<body class="login-page">
+<header class="topbar">
+    <span class="brand"><span class="brand-mark">F</span> <span th:text="#{admin.brand}">Franchises</span></span>
+    <div class="topbar-right">
+        <nav class="lang-switch" aria-label="Language">
+            <a th:href="${languageUrls.es}" th:classappend="${language.code() == 'es'} ? 'active'">ES</a>
+            <a th:href="${languageUrls.en}" th:classappend="${language.code() == 'en'} ? 'active'">EN</a>
+        </nav>
+    </div>
+</header>
+<main class="login-card">
+    <h1 th:text="#{admin.login.title}">Ingresar</h1>
+    <div class="flash flash-error" role="alert" th:if="${param.error}" th:text="#{admin.login.error}">Credenciales inválidas</div>
+    <div class="flash flash-success" role="status" th:if="${param.logout}" th:text="#{admin.login.logged-out}">Sesión cerrada</div>
+    <form th:action="@{/admin/login}" method="post">
+        <div class="field">
+            <label for="username" th:text="#{admin.login.username}">Usuario</label>
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password" th:text="#{admin.login.password}">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="button primary block" th:text="#{admin.login.submit}">Entrar</button>
+    </form>
+</main>
+</body>
+</html>

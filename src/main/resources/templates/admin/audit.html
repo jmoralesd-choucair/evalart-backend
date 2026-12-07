@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'audit', ~{::main})}">
+<head><title th:text="#{admin.nav.audit}">Bitácora</title></head>
+<body>
+<main>
+    <nav class="crumbs"><a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo; <span th:text="#{admin.nav.audit}">Bitácora</span></nav>
+    <h1 th:text="#{admin.nav.audit}">Bitácora</h1>
+    <form class="toolbar filters" method="get" th:action="@{/admin/audit}">
+        <select name="entityType" aria-label="entity type">
+            <option value="" th:text="#{admin.audit.all-entities}">Todas las entidades</option>
+            <option th:each="type : ${entityTypes}" th:value="${type}" th:text="#{'entity.' + ${type}}"
+                    th:selected="${type == filter.entityType()}">Producto</option>
+        </select>
+        <select name="action" aria-label="action">
+            <option value="" th:text="#{admin.audit.all-actions}">Todas las acciones</option>
+            <option th:each="action : ${actions}" th:value="${action.name()}" th:text="${action.name()}"
+                    th:selected="${action.name() == filter.action()}">UPDATE</option>
+        </select>
+        <input type="text" name="actor" th:value="${filter.actor()}" th:placeholder="#{admin.audit.actor}" aria-label="actor">
+        <input type="text" name="entityId" th:value="${filter.entityId()}" th:placeholder="#{admin.audit.entity-id}" aria-label="entity id">
+        <button type="submit" class="button" th:text="#{admin.audit.filter}">Filtrar</button>
+        <a th:href="@{/admin/audit}" th:text="#{admin.search.clear}">Limpiar</a>
+    </form>
+    <table th:replace="~{admin/fragments :: auditTable(${result.items()})}"></table>
+    <nav th:replace="~{admin/fragments :: pager(${result}, @{/admin/audit(entityType=${filter.entityType()},action=${filter.action()},actor=${filter.actor()},entityId=${filter.entityId()},page=${result.page() - 1})}, @{/admin/audit(entityType=${filter.entityType()},action=${filter.action()},actor=${filter.actor()},entityId=${filter.entityId()},page=${result.page() + 1})})}"></nav>
+</main>
+</body>
+</html>

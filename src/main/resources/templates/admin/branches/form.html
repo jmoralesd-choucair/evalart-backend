@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'franchises', ~{::main})}">
+<head><title th:text="${branch != null} ? #{admin.branch.edit} : #{admin.branch.add}">Sucursal</title></head>
+<body>
+<main>
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/franchises}" th:text="#{admin.nav.franchises}">Franquicias</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{id}(id=${franchise.id()})}" th:text="${franchise.nameIn(language)}">Franquicia</a> &rsaquo;
+        <span th:text="${branch != null} ? ${branch.nameIn(language)} : #{admin.action.add}">Nueva</span>
+    </nav>
+    <h1 th:text="${branch != null} ? #{admin.branch.edit} : #{admin.branch.add}">Sucursal</h1>
+    <form class="panel-form" method="post"
+          th:action="${branch != null} ? @{/admin/franchises/{f}/branches/{b}/edit(f=${franchise.id()},b=${branch.id()})} : @{/admin/franchises/{f}/branches(f=${franchise.id()})}">
+        <th:block th:replace="~{admin/fragments :: nameFields(${form})}"></th:block>
+        <div class="form-actions">
+            <button type="submit" class="button primary" th:text="#{admin.action.save}">Guardar</button>
+            <a th:href="${branch != null} ? @{/admin/franchises/{f}/branches/{b}(f=${franchise.id()},b=${branch.id()})} : @{/admin/franchises/{f}(f=${franchise.id()})}"
+               th:text="#{admin.action.cancel}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

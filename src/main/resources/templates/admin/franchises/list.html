@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'franchises', ~{::main})}">
+<head><title th:text="#{admin.nav.franchises}">Franquicias</title></head>
+<body>
+<main>
+    <nav class="crumbs"><a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo; <span th:text="#{admin.nav.franchises}">Franquicias</span></nav>
+    <div class="section-head">
+        <h1 th:text="#{admin.nav.franchises}">Franquicias</h1>
+        <a class="button primary" th:href="@{/admin/franchises/new}" th:text="#{admin.franchise.add}">Agregar franquicia</a>
+    </div>
+    <form class="toolbar" method="get" th:action="@{/admin/franchises}">
+        <input type="search" name="q" th:value="${q}" th:placeholder="#{admin.search.placeholder}" aria-label="search">
+        <button type="submit" class="button" th:text="#{admin.search.submit}">Buscar</button>
+        <a th:if="${!q.isEmpty()}" th:href="@{/admin/franchises}" th:text="#{admin.search.clear}">Limpiar</a>
+    </form>
+    <table class="data">
+        <thead>
+        <tr>
+            <th th:text="#{admin.field.name}">Nombre</th>
+            <th th:text="#{admin.field.languages}">Idiomas</th>
+            <th class="num" th:text="#{admin.nav.branches}">Sucursales</th>
+            <th th:text="#{admin.field.created}">Creado</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${result.items()}" th:attr="data-entity-id=${row.franchise().id()}">
+            <td><a data-field="name" th:href="@{/admin/franchises/{id}(id=${row.franchise().id()})}" th:text="${row.franchise().nameIn(language)}">Nombre</a></td>
+            <td>
+                <span class="badge badge-lang">ES</span>
+                <span class="badge" th:classappend="${row.franchise().enName() != null} ? 'badge-lang' : 'badge-missing'">EN</span>
+            </td>
+            <td class="num" th:text="${row.branchCount()}">0</td>
+            <td class="nowrap" th:text="${@panelFormat.timestamp(row.franchise().createdAt())}">fecha</td>
+            <td class="actions">
+                <a th:href="@{/admin/franchises/{id}/edit(id=${row.franchise().id()})}" th:text="#{admin.action.edit}">Editar</a>
+                <a class="danger" th:href="@{/admin/franchises/{id}/delete(id=${row.franchise().id()})}" th:text="#{admin.action.delete}">Eliminar</a>
+            </td>
+        </tr>
+        <tr th:if="${result.items().isEmpty()}"><td colspan="5" class="empty" th:text="#{admin.franchise.empty}">Sin franquicias</td></tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{admin/fragments :: pager(${result}, @{/admin/franchises(q=${q},page=${result.page() - 1})}, @{/admin/franchises(q=${q},page=${result.page() + 1})})}"></nav>
+</main>
+</body>
+</html>
