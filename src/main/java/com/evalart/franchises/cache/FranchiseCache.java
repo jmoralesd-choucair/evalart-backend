@@ -8,6 +8,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import tools.jackson.core.type.TypeReference;
@@ -18,10 +19,16 @@ public class FranchiseCache {
 
     private static final Logger log = LoggerFactory.getLogger(FranchiseCache.class);
 
-    private static final String DETAIL_KEY_PREFIX = "franchises:detail:";
-    private static final String TOP_STOCK_KEY_PREFIX = "franchises:top-stock:";
-    private static final String REQUESTS_METER = "franchises.cache.requests";
-    private static final String EVICTIONS_METER = "franchises.cache.evictions";
+    public static final String KEY_PREFIX = "franchises:";
+    public static final String KEY_PATTERN = KEY_PREFIX + "*";
+
+    static final String REQUESTS_METER = "franchises.cache.requests";
+    static final String EVICTIONS_METER = "franchises.cache.evictions";
+
+    private static final String DETAIL_KEY_PREFIX = KEY_PREFIX + "detail:";
+    private static final String TOP_STOCK_KEY_PREFIX = KEY_PREFIX + "top-stock:";
+    private static final int SCAN_BATCH_SIZE = 200;
+    private static final int FLUSH_TIMEOUT_FACTOR = 10;
 
     private static final TypeReference<FranchiseWithBranches> DETAIL_TYPE = new TypeReference<>() {
     };
@@ -70,6 +77,17 @@ public class FranchiseCache {
                     return Mono.empty();
                 })
                 .then();
+    }
+
+    public Mono<Long> flush() {
+        if (!properties.enabled() || availability.isBypassed()) {
+            return Mono.error(new IllegalStateException("The Redis cache is not available"));
+        }
+        // SCAN walks the whole keyspace in batches, so it gets more time than a single command.
+        return redis.delete(redis.scan(ScanOptions.scanOptions().match(KEY_PATTERN).count(SCAN_BATCH_SIZE).build()))
+                .timeout(properties.commandTimeout().multipliedBy(FLUSH_TIMEOUT_FACTOR))
+                .doOnSuccess(removed -> availability.recordSuccess())
+                .doOnError(error -> availability.recordFailure());
     }
 
     private <T> Mono<T> cached(String cacheName, String key, TypeReference<T> type, Mono<T> loader) {

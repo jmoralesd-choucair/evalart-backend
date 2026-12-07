@@ -25,6 +25,10 @@
             <span class="card-value" th:text="${dashboard.missingTranslations()}">0</span>
             <span class="card-label" th:text="#{admin.dashboard.missing}">Traducciones faltantes</span>
         </a>
+        <a class="card" th:href="@{/admin/database}">
+            <span class="card-value" th:text="${dashboard.databaseDocuments()}">0</span>
+            <span class="card-label" th:text="#{admin.dashboard.database}">Base de datos: documentos</span>
+        </a>
     </section>
     <section>
         <div class="section-head">

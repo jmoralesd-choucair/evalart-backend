@@ -8,5 +8,6 @@ public record DashboardView(
         long products,
         long trashed,
         long missingTranslations,
+        long databaseDocuments,
         List<AuditRow> recentActivity) {
 }
