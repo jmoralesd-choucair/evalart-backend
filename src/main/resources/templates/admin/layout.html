@@ -17,10 +17,13 @@
             <a th:href="${languageUrls.es}" th:classappend="${language.code() == 'es'} ? 'active'">ES</a>
             <a th:href="${languageUrls.en}" th:classappend="${language.code() == 'en'} ? 'active'">EN</a>
         </nav>
-        <span class="whoami" th:text="${username}">admin</span>
-        <form th:action="@{/admin/logout}" method="post" class="logout">
-            <button type="submit" class="link-button" th:text="#{admin.logout}">Salir</button>
-        </form>
+        <th:block th:if="${authEnabled}">
+            <span class="whoami" th:text="${username}">admin</span>
+            <form th:action="@{/admin/logout}" method="post" class="logout">
+                <button type="submit" class="link-button" th:text="#{admin.logout}">Salir</button>
+            </form>
+        </th:block>
+        <span th:unless="${authEnabled}" class="access-badge" th:title="#{admin.open-access.hint}" th:text="#{admin.open-access}">Acceso abierto</span>
     </div>
 </header>
 <div class="shell">

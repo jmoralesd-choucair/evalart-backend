@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.springframework.dao.OptimisticLockingFailureException;
+import com.evalart.franchises.config.AdminProperties;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
 import com.evalart.franchises.domain.model.Branch;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webflux.test.autoconfigure.WebFluxTest;
 import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,6 +34,7 @@ import reactor.core.publisher.Mono;
 
 @WebFluxTest({FranchiseController.class})
 @Import(MessageSourceAutoConfiguration.class)
+@EnableConfigurationProperties(AdminProperties.class)
 class FranchiseControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
