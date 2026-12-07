@@ -6,7 +6,7 @@ import reactor.core.publisher.Mono;
 @Component
 public class ApiActorProvider implements ActorProvider {
 
-    static final String ACTOR = "api";
+    public static final String ACTOR = "api";
 
     @Override
     public Mono<String> currentActor() {

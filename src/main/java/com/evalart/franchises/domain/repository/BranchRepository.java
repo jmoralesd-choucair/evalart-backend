@@ -23,4 +23,14 @@ public interface BranchRepository extends ReactiveCrudRepository<Branch, String>
     Flux<Branch> findByDeletedAtIsNullAndEnNameIsNull();
 
     Mono<Long> countByDeletedAtIsNullAndEnNameIsNull();
+
+    Flux<Branch> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
+
+    Mono<Long> countByDeletedAtIsNull();
+
+    Mono<Long> countByDeletedAtIsNotNull();
+
+    Mono<Long> countByFranchiseIdAndDeletedAtIsNull(String franchiseId);
+
+    Flux<Branch> findByDeletedAtIsNullOrderByEsNameAsc();
 }

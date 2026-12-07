@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'franchises', ~{::main})}">
+<head><title th:text="${detail.branch().nameIn(language)}">Sucursal</title></head>
+<body>
+<main th:with="branch=${detail.branch()}" th:attr="data-entity-id=${branch.id()}">
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/franchises}" th:text="#{admin.nav.franchises}">Franquicias</a> &rsaquo;
+        <a th:href="@{/admin/franchises/{id}(id=${franchise.id()})}" th:text="${franchise.nameIn(language)}">Franquicia</a> &rsaquo;
+        <span th:text="${branch.nameIn(language)}">Sucursal</span>
+    </nav>
+    <div class="section-head">
+        <h1 data-field="name" th:text="${branch.nameIn(language)}">Sucursal</h1>
+        <div>
+            <a class="button" th:href="@{/admin/franchises/{f}/branches/{b}/edit(f=${franchise.id()},b=${branch.id()})}" th:text="#{admin.action.edit}">Editar</a>
+            <a class="button danger" th:href="@{/admin/franchises/{f}/branches/{b}/delete(f=${franchise.id()},b=${branch.id()})}" th:text="#{admin.action.delete}">Eliminar</a>
+        </div>
+    </div>
+    <dl class="meta">
+        <dt th:text="#{admin.field.es-name}">es</dt><dd th:text="${branch.esName()}">es</dd>
+        <dt th:text="#{admin.field.en-name}">en</dt>
+        <dd><span th:if="${branch.enName() != null}" th:text="${branch.enName()}">en</span>
+            <span th:if="${branch.enName() == null}" class="badge badge-missing" th:text="#{admin.translation.missing}">Falta</span></dd>
+        <dt th:text="#{admin.field.created}">creado</dt><dd th:text="${@panelFormat.timestamp(branch.createdAt())}">fecha</dd>
+    </dl>
+    <div class="section-head">
+        <h2 th:text="#{admin.nav.products}">Productos</h2>
+        <a class="button primary" th:href="@{/admin/franchises/{f}/branches/{b}/products/new(f=${franchise.id()},b=${branch.id()})}" th:text="#{admin.product.add}">Agregar producto</a>
+    </div>
+    <table class="data">
+        <thead>
+        <tr>
+            <th th:text="#{admin.field.name}">Nombre</th>
+            <th th:text="#{admin.field.languages}">Idiomas</th>
+            <th class="num" th:text="#{admin.field.stock}">Stock</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="product : ${detail.products()}" th:attr="data-entity-id=${product.id()}">
+            <td><a data-field="name" th:href="@{/admin/franchises/{f}/branches/{b}/products/{p}/edit(f=${franchise.id()},b=${branch.id()},p=${product.id()})}"
+                   th:text="${product.nameIn(language)}">Producto</a></td>
+            <td>
+                <span class="badge badge-lang">ES</span>
+                <span class="badge" th:classappend="${product.enName() != null} ? 'badge-lang' : 'badge-missing'">EN</span>
+            </td>
+            <td class="num stock" data-field="stock" th:classappend="${product.stock() == 0} ? 'stock-empty'" th:text="${product.stock()}">0</td>
+            <td class="actions">
+                <a th:href="@{/admin/franchises/{f}/branches/{b}/products/{p}/edit(f=${franchise.id()},b=${branch.id()},p=${product.id()})}" th:text="#{admin.action.edit}">Editar</a>
+                <a class="danger" th:href="@{/admin/franchises/{f}/branches/{b}/products/{p}/delete(f=${franchise.id()},b=${branch.id()},p=${product.id()})}" th:text="#{admin.action.delete}">Eliminar</a>
+            </td>
+        </tr>
+        <tr th:if="${detail.products().isEmpty()}"><td colspan="4" class="empty" th:text="#{admin.product.empty}">Sin productos</td></tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

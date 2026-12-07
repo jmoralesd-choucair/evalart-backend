@@ -27,4 +27,16 @@ public interface ProductRepository extends ReactiveCrudRepository<Product, Strin
     Flux<Product> findByDeletedAtIsNullAndEnNameIsNull();
 
     Mono<Long> countByDeletedAtIsNullAndEnNameIsNull();
+
+    Flux<Product> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
+
+    Mono<Long> countByDeletedAtIsNull();
+
+    Mono<Long> countByDeletedAtIsNotNull();
+
+    Mono<Long> countByFranchiseIdAndDeletedAtIsNull(String franchiseId);
+
+    Mono<Long> countByBranchIdAndDeletedAtIsNull(String branchId);
+
+    Flux<Product> findByDeletedAtIsNullOrderByEsNameAsc();
 }
