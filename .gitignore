@@ -12,3 +12,5 @@ target/
 *.tfvars
 !*.tfvars.example
 .terraform.lock.hcl
+.gradle/
+build/
