@@ -34,7 +34,7 @@ API REST reactiva para gestionar **franquicias, sucursales y productos** (con co
 - **Borrado lógico** con cascada, restauración y purga automática a los 30 días mediante índices TTL de MongoDB.
 - **Caché Redis** (cache-aside) para el detalle de franquicia y el top de stock, con métricas Micrometer y *fallback* automático a MongoDB si Redis falla: la aplicación sigue respondiendo, `/actuator/health` permanece `UP` (Redis aparece como detalle con modo `fallback-mongodb`) y, tras un fallo, se omite Redis durante `app.cache.retry-after` (30 s por defecto) antes de reintentar.
 - **Tiempo real** con Server-Sent Events: cualquier cambio (sobre todo de stock) llega de inmediato a los clientes conectados, incluso con varias instancias (Redis Pub/Sub).
-- **Panel de administración** (`/admin`) con papelera, bitácora de auditoría, vista de traducciones faltantes e indicador "En vivo".
+- **Panel de administración** (`/admin`) con papelera, bitácora de auditoría, vista de traducciones faltantes e indicador "En vivo". Es de **acceso abierto por defecto** (*plug and play*); el login es opcional con `ADMIN_AUTH_ENABLED=true`.
 - **Swagger UI** con ejemplos y valores por defecto, en dos grupos (`es` y `en`).
 - Errores en formato **RFC 9457** (`application/problem+json`) localizados.
 - **Docker plug and play**: `./start.sh` o `.\start.ps1` levanta aplicación, MongoDB, Redis y herramientas de inspección.
@@ -89,7 +89,7 @@ Todas las rutas existen en español y en inglés. La base es `/api/v1/es` o `/ap
 - **Cascada lógica y restauración**: eliminar una franquicia elimina lógicamente sus sucursales y productos con el mismo `deletedAt`; restaurar revierte solo lo que se eliminó en esa operación.
 - **Purga física por índice TTL** de MongoDB, sin tareas programadas propias.
 - **Desempate determinista** en el top de stock: mayor stock y, ante empate, nombre ascendente.
-- **Seguridad del panel** con Spring Security (usuario y clave por variables de entorno); la API pública permanece abierta, como pide el enunciado.
+- **Seguridad del panel** con Spring Security: abierto por defecto y con login opt-in (`ADMIN_AUTH_ENABLED=true`, usuario y clave por variables de entorno). La protección CSRF de los formularios del panel está siempre activa; la API es pública y sin CSRF, como pide el enunciado. La bitácora atribuye los cambios al usuario, a `panel` (acceso abierto) o a `api`.
 - **Actuator**: `health`, `info` y `metrics`; versión de compilación expuesta.
 - **Auditoría** de cada mutación, incluidos los movimientos de stock rechazados (`STOCK_REJECTED`).
 - **CI** en GitHub Actions (`.github/workflows/ci.yml`): `./gradlew build` en cada push a `develop`/`master` y en cada pull request.
@@ -231,7 +231,7 @@ Otros puntos de entrada:
 |------|-------------|
 | `/swagger-ui.html` · `/v3/api-docs` | Swagger UI y especificación OpenAPI |
 | `/actuator/health` · `/actuator/info` · `/actuator/metrics` | Salud, versión y métricas |
-| `/admin` | Panel de administración (requiere login) |
+| `/admin` | Panel de administración (abierto por defecto; requiere login con `ADMIN_AUTH_ENABLED=true`) |
 
 **Cuerpos de petición.** Franquicias, sucursales y renombrado de productos: `{"es_name": "...", "en_name": "..."}` (`es_name` obligatorio, `en_name` opcional, máximo 100 caracteres). Creación de producto: además `"stock"` (opcional, por defecto `0`, entre `0` y `1000000`). Stock absoluto: `{"stock": 40}`. Movimiento: `{"delta": -20}` (distinto de `0`, valor absoluto máximo `1000000`).
 
@@ -425,6 +425,7 @@ Commits con [Conventional Commits](https://www.conventionalcommits.org/) (`feat:
 | 0.5.0 | `feat/0.5.0/realtime-events` | Eventos en tiempo real (SSE) |
 | 0.5.1 | `fix/0.5.1/redis-optional-health` | Redis opcional en el health |
 | 1.0.0 | `doc/1.0.0/readme-gettingstarted` | Documentación |
+| 1.1.0 | `feat/1.1.0/admin-open-access` | Panel y Mongo Express abiertos por defecto, autenticación opcional |
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 
@@ -434,4 +435,4 @@ Detalle en [CHANGELOG.md](CHANGELOG.md).
 - **MongoDB local de un solo nodo**: el contenedor no es un *replica set*; no hay alta disponibilidad ni transacciones multidocumento (no se necesitan: las operaciones críticas son de un solo documento).
 - **RedisInsight**: en el primer arranque muestra la pantalla de aceptación de la EULA; hay que aceptarla en el navegador.
 - **Despliegue en la nube no automatizado por CI/CD**: el workflow de GitHub Actions solo compila y prueba; el despliegue con Terraform se ejecuta manualmente y requiere credenciales propias de Atlas y AWS. El estado de Terraform es local.
-- **Credenciales por defecto** (`admin` / `admin12345`) pensadas para desarrollo: cámbialas con variables de entorno fuera de un entorno local.
+- **Panel y Mongo Express abiertos por defecto**: cualquiera con acceso a la red puede modificar datos. Fuera de un entorno local activa `ADMIN_AUTH_ENABLED=true` y `MONGO_EXPRESS_BASICAUTH=true` y cambia las credenciales por defecto (`admin` / `admin12345`).
