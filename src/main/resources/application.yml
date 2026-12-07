@@ -24,6 +24,9 @@ app:
   cache:
     enabled: ${CACHE_ENABLED:true}
     ttl: ${CACHE_TTL:10m}
+  events:
+    redis-enabled: ${EVENTS_REDIS_ENABLED:true}
+    heartbeat: 15s
 
 management:
   endpoints:
