@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'database', ~{::main})}">
+<head><title th:text="${collection.collectionName()}">franchises</title></head>
+<body>
+<main>
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/database}" th:text="#{admin.nav.database}">Base de datos</a> &rsaquo;
+        <span th:text="${collection.collectionName()}">franchises</span>
+    </nav>
+    <h1><code th:text="${collection.collectionName()}">franchises</code></h1>
+    <p class="hint" th:text="#{admin.db.documents.hint(${limit})}">Últimos documentos, solo lectura.</p>
+
+    <form method="get" class="toolbar filters" th:action="@{/admin/database/mongo/{name}(name=${collection.collectionName()})}">
+        <select name="filter" aria-label="filter" th:if="${collection.softDeletable()}">
+            <option value="all" th:selected="${filter.name() == 'ALL'}" th:text="#{admin.db.filter.all}">Incluir eliminados</option>
+            <option value="active" th:selected="${filter.name() == 'ACTIVE'}" th:text="#{admin.db.filter.active}">Solo activos</option>
+            <option value="deleted" th:selected="${filter.name() == 'DELETED'}" th:text="#{admin.db.filter.deleted}">Solo eliminados</option>
+        </select>
+        <input type="search" name="id" th:value="${lookupId}" th:placeholder="#{admin.db.lookup.placeholder}" aria-label="id">
+        <button type="submit" class="button" th:text="#{admin.audit.filter}">Filtrar</button>
+        <a class="button" th:href="@{/admin/database/mongo/{name}(name=${collection.collectionName()})}" th:text="#{admin.db.clear}">Limpiar</a>
+    </form>
+
+    <pre class="json" th:each="document : ${documents}" th:text="${document}">{ }</pre>
+    <p class="empty" th:if="${documents.isEmpty()}" th:text="#{admin.db.documents.empty}">No hay documentos</p>
+</main>
+</body>
+</html>

@@ -25,6 +25,9 @@ app:
     auth-enabled: ${ADMIN_AUTH_ENABLED:false}
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:admin12345}
+    tools:
+      mongo-express-url: ${MONGO_EXPRESS_PUBLIC_URL:}
+      redisinsight-url: ${REDISINSIGHT_PUBLIC_URL:}
   cache:
     enabled: ${CACHE_ENABLED:true}
     ttl: ${CACHE_TTL:10m}

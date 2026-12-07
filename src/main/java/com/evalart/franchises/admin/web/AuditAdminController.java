@@ -15,7 +15,7 @@ import org.springframework.web.reactive.result.view.Rendering;
 @RequestMapping("/admin/audit")
 class AuditAdminController {
 
-    private static final List<String> ENTITY_TYPES = List.of("Franchise", "Branch", "Product");
+    private static final List<String> ENTITY_TYPES = List.of("Franchise", "Branch", "Product", "Cache");
 
     private final AuditQueryService audit;
 
