@@ -27,6 +27,7 @@ app:
   cache:
     enabled: ${CACHE_ENABLED:true}
     ttl: ${CACHE_TTL:10m}
+    retry-after: ${CACHE_RETRY_AFTER:30s}
   events:
     redis-enabled: ${EVENTS_REDIS_ENABLED:true}
     heartbeat: 15s

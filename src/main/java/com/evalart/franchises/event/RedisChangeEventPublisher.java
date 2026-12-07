@@ -1,5 +1,6 @@
 package com.evalart.franchises.event;
 
+import com.evalart.franchises.cache.RedisAvailability;
 import com.evalart.franchises.config.EventsProperties;
 import java.util.List;
 import org.slf4j.Logger;
@@ -19,9 +20,15 @@ public class RedisChangeEventPublisher implements ChangeEventPublisher {
     private final ChangeEventStream stream;
     private final JsonMapper json;
     private final EventsProperties properties;
+    private final RedisAvailability availability;
 
     public RedisChangeEventPublisher(
-            ReactiveStringRedisTemplate redis, ChangeEventStream stream, JsonMapper json, EventsProperties properties) {
+            ReactiveStringRedisTemplate redis,
+            ChangeEventStream stream,
+            JsonMapper json,
+            EventsProperties properties,
+            RedisAvailability availability) {
+        this.availability = availability;
         this.redis = redis;
         this.stream = stream;
         this.json = json;
@@ -30,13 +37,15 @@ public class RedisChangeEventPublisher implements ChangeEventPublisher {
 
     @Override
     public Mono<Void> publish(EntityChangedEvent event) {
-        if (!properties.redisEnabled()) {
+        if (!properties.redisEnabled() || availability.isBypassed()) {
             stream.deliver(event);
             return Mono.empty();
         }
         return Mono.fromSupplier(() -> json.writeValueAsString(event))
                 .flatMap(payload -> redis.convertAndSend(ChangeEventStream.CHANNEL, payload))
                 .timeout(properties.publishTimeout())
+                .doOnNext(receivers -> availability.recordSuccess())
+                .doOnError(error -> availability.recordFailure())
                 .filter(receivers -> receivers > 0)
                 .switchIfEmpty(Mono.fromRunnable(() -> stream.deliver(event)))
                 .onErrorResume(error -> {

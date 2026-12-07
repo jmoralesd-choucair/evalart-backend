@@ -8,5 +8,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record CacheProperties(
         @DefaultValue("true") boolean enabled,
         @DefaultValue("10m") Duration ttl,
-        @DefaultValue("1s") Duration commandTimeout) {
+        @DefaultValue("1s") Duration commandTimeout,
+        @DefaultValue("30s") Duration retryAfter) {
 }

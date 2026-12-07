@@ -17,7 +17,7 @@ class CacheHealthIndicatorTest {
 
     ReactiveStringRedisTemplate redis = mock(ReactiveStringRedisTemplate.class);
     CacheHealthIndicator indicator =
-            new CacheHealthIndicator(redis, new CacheProperties(true, Duration.ofMinutes(10), Duration.ofMillis(200)));
+            new CacheHealthIndicator(redis, new CacheProperties(true, Duration.ofMinutes(10), Duration.ofMillis(200), Duration.ofSeconds(30)));
 
     @Test
     @SuppressWarnings("unchecked")
