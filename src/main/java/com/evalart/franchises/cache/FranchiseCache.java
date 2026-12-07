@@ -32,10 +32,16 @@ public class FranchiseCache {
     private final JsonMapper json;
     private final CacheProperties properties;
     private final MeterRegistry meters;
+    private final RedisAvailability availability;
 
     public FranchiseCache(
-            ReactiveStringRedisTemplate redis, JsonMapper json, CacheProperties properties, MeterRegistry meters) {
+            ReactiveStringRedisTemplate redis,
+            JsonMapper json,
+            CacheProperties properties,
+            MeterRegistry meters,
+            RedisAvailability availability) {
         this.redis = redis;
+        this.availability = availability;
         this.json = json;
         this.properties = properties;
         this.meters = meters;
@@ -50,11 +56,13 @@ public class FranchiseCache {
     }
 
     public Mono<Void> evict(String franchiseId) {
-        if (!properties.enabled()) {
+        if (!properties.enabled() || availability.isBypassed()) {
             return Mono.empty();
         }
         return redis.delete(DETAIL_KEY_PREFIX + franchiseId, TOP_STOCK_KEY_PREFIX + franchiseId)
                 .timeout(properties.commandTimeout())
+                .doOnSuccess(removed -> availability.recordSuccess())
+                .doOnError(error -> availability.recordFailure())
                 .doOnSuccess(removed -> meters.counter(EVICTIONS_METER).increment())
                 .onErrorResume(error -> {
                     log.warn("Cache eviction failed for franchise {}; entries expire after {}: {}",
@@ -68,6 +76,10 @@ public class FranchiseCache {
         if (!properties.enabled()) {
             return loader;
         }
+        if (availability.isBypassed()) {
+            countRequest(cacheName, "miss");
+            return loader;
+        }
         return lookup(key, type)
                 .doOnNext(value -> countRequest(cacheName, "hit"))
                 .switchIfEmpty(Mono.defer(() -> {
@@ -79,6 +91,8 @@ public class FranchiseCache {
     private <T> Mono<T> lookup(String key, TypeReference<T> type) {
         return redis.opsForValue().get(key)
                 .timeout(properties.commandTimeout())
+                .doOnSuccess(raw -> availability.recordSuccess())
+                .doOnError(error -> availability.recordFailure())
                 .map(raw -> json.readValue(raw, type))
                 .onErrorResume(error -> {
                     log.warn("Cache read failed for {}; falling back to MongoDB: {}", key, error.toString());
@@ -87,9 +101,14 @@ public class FranchiseCache {
     }
 
     private Mono<Void> store(String key, Object value) {
+        if (availability.isBypassed()) {
+            return Mono.empty();
+        }
         return Mono.fromSupplier(() -> json.writeValueAsString(value))
-                .flatMap(raw -> redis.opsForValue().set(key, raw, properties.ttl()))
-                .timeout(properties.commandTimeout())
+                .flatMap(raw -> redis.opsForValue().set(key, raw, properties.ttl())
+                        .timeout(properties.commandTimeout())
+                        .doOnSuccess(stored -> availability.recordSuccess())
+                        .doOnError(error -> availability.recordFailure()))
                 .onErrorResume(error -> {
                     log.warn("Cache write failed for {}: {}", key, error.toString());
                     return Mono.empty();

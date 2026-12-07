@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -34,12 +35,16 @@ class FranchiseCacheTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
     private static final Duration TTL = Duration.ofMinutes(10);
+    private static final Duration RETRY_AFTER = Duration.ofSeconds(30);
 
     ReactiveStringRedisTemplate redis = mock(ReactiveStringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     ReactiveValueOperations<String, String> values = mock(ReactiveValueOperations.class);
     SimpleMeterRegistry meters = new SimpleMeterRegistry();
     JsonMapper json = JsonMapper.builder().build();
+    MutableClock clock = new MutableClock(NOW);
+    RedisAvailability availability = new RedisAvailability(
+            clock, new CacheProperties(true, TTL, Duration.ofSeconds(1), RETRY_AFTER));
     FranchiseCache cache;
 
     @BeforeEach
@@ -49,7 +54,7 @@ class FranchiseCacheTest {
     }
 
     private FranchiseCache cacheWith(boolean enabled) {
-        return new FranchiseCache(redis, json, new CacheProperties(enabled, TTL, Duration.ofSeconds(1)), meters);
+        return new FranchiseCache(redis, json, new CacheProperties(enabled, TTL, Duration.ofSeconds(1), RETRY_AFTER), meters, availability);
     }
 
     private static FranchiseWithBranches detail() {
@@ -165,5 +170,35 @@ class FranchiseCacheTest {
         StepVerifier.create(disabled.evict("f1")).verifyComplete();
 
         verifyNoInteractions(redis, values);
+    }
+
+    @Test
+    void bypassesRedisAfterAFailureAndRetriesOnceTheWindowElapses() {
+        when(values.get(anyString())).thenReturn(Mono.error(new IllegalStateException("connection refused")));
+
+        StepVerifier.create(cache.detail("f1", Mono.just(detail()))).expectNext(detail()).verifyComplete();
+        StepVerifier.create(cache.detail("f1", Mono.just(detail()))).expectNext(detail()).verifyComplete();
+        StepVerifier.create(cache.evict("f1")).verifyComplete();
+
+        verify(values, times(1)).get(anyString());
+        verify(redis, never()).delete(anyString(), anyString());
+
+        clock.advance(RETRY_AFTER);
+        when(values.get(anyString())).thenReturn(Mono.just(json.writeValueAsString(detail())));
+
+        StepVerifier.create(cache.detail("f1", Mono.error(new IllegalStateException("must not load"))))
+                .expectNext(detail())
+                .verifyComplete();
+        assertThat(availability.isBypassed()).isFalse();
+    }
+
+    @Test
+    void corruptedEntryDoesNotTripTheBypass() {
+        when(values.get(anyString())).thenReturn(Mono.just("{not json"));
+        when(values.set(anyString(), anyString(), any(Duration.class))).thenReturn(Mono.just(true));
+
+        StepVerifier.create(cache.detail("f1", Mono.just(detail()))).expectNext(detail()).verifyComplete();
+
+        assertThat(availability.isBypassed()).isFalse();
     }
 }
