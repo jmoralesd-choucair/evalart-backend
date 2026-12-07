@@ -13,7 +13,7 @@ Rama: `doc/1.2.1/readme-visual-guide`
 - Tabla de variables de `.env` y comandos de despliegue de Terraform listados como texto.
 
 ### Notes
-- No se ejecutaron `terraform plan`/`apply`, el envío a ECR ni App Runner (requieren credenciales propias de Atlas y AWS), ni `start.ps1`/`stop.ps1` (sin PowerShell); el README lo indica y los documenta como texto. La pantalla de términos de RedisInsight no se aceptó: debe aceptarla cada usuario.
+- No se ejecutaron `terraform plan`/`apply`, el envío a ECR ni App Runner (requieren credenciales propias de Atlas y AWS), ni `start.ps1`/`stop.ps1` (sin PowerShell); el README lo indica y los documenta como texto. La pantalla de términos de RedisInsight no se aceptó: su aceptación corresponde a cada usuario.
 
 ## [1.2.0] - Página «Base de datos» en el panel
 
