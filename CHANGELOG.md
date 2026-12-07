@@ -4,6 +4,18 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.0] - Página «Base de datos» en el panel
+
+Rama: `feat/1.2.0/admin-database-view`
+
+### Added
+- `/admin/database`: conteos totales, activos y en papelera por colección, índices con el TTL legible y tamaños (`collStats`, `n/d` si falla).
+- Visor de documentos de solo lectura `/admin/database/mongo/{coleccion}` (lista blanca de `franchises`, `branches`, `products` y `audit_logs`; el resto responde 404) con los últimos 20 documentos, filtro de eliminados y búsqueda por `_id`.
+- Sección Redis: estado, claves `franchises:*` listadas con `SCAN` (tipo, TTL restante, tamaño), visor del JSON cacheado y contadores de aciertos, fallos, tasa de aciertos y evicciones. Sin Redis se muestra «Redis no disponible — sirviendo desde MongoDB».
+- Botón «Vaciar caché» (`FranchiseCache.flush`): borra solo `franchises:*` y registra una entrada `PURGE` de tipo `Cache` en la bitácora.
+- Tarjeta de herramientas externas con `app.admin.tools.mongo-express-url` y `app.admin.tools.redisinsight-url` (`MONGO_EXPRESS_PUBLIC_URL`, `REDISINSIGHT_PUBLIC_URL`); `docker-compose.yml` las apunta a los puertos elegidos por `start.sh`.
+- Tarjeta «Base de datos» en el panel inicial y textos es/en.
+
 ## [1.1.0] - Panel de administración de acceso abierto
 
 Rama: `feat/1.1.0/admin-open-access`
