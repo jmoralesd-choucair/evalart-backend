@@ -13,7 +13,7 @@ public final class ProductMapper {
 
     public static ProductResponse toResponse(Product product, Language language) {
         return new ProductResponse(product.id(), product.branchId(), product.nameIn(language), product.esName(),
-                product.enName(), product.stock(), product.createdAt(), product.updatedAt());
+                product.enName(), product.stock(), product.version(), product.createdAt(), product.updatedAt());
     }
 
     public static TopStockProductResponse toTopStockResponse(TopStockProduct top, Language language) {

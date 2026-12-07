@@ -1,8 +1,6 @@
 package com.evalart.franchises.api.error;
 
-import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.DomainException;
-import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
 import com.evalart.franchises.i18n.RequestLanguage;
 import java.util.LinkedHashMap;
@@ -36,7 +34,7 @@ public class GlobalExceptionHandler {
         return domainProblem(HttpStatus.NOT_FOUND, "problem.not-found", exception, exchange);
     }
 
-    @ExceptionHandler({DuplicateNameException.class, ConflictException.class})
+    @ExceptionHandler(DomainException.class)
     public ProblemDetail handleConflict(DomainException exception, ServerWebExchange exchange) {
         return domainProblem(HttpStatus.CONFLICT, "problem.conflict", exception, exchange);
     }
@@ -80,6 +78,7 @@ public class GlobalExceptionHandler {
         Locale locale = localeOf(exchange);
         ProblemDetail problem = problem(status, titleKey, locale);
         problem.setDetail(messages.getMessage(exception, locale));
+        exception.properties().forEach(problem::setProperty);
         return problem;
     }
 
@@ -97,6 +96,7 @@ public class GlobalExceptionHandler {
         return switch (field) {
             case "esName" -> "es_name";
             case "enName" -> "en_name";
+            case "deltaNonZero" -> "delta";
             default -> field;
         };
     }

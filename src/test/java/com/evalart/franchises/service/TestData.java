@@ -25,6 +25,6 @@ final class TestData {
     }
 
     static Product product(String id, String branchId, String esName, int stock) {
-        return new Product(id, "f1", branchId, esName, null, stock, EARLIER, EARLIER, null);
+        return new Product(id, "f1", branchId, esName, null, stock, 0L, EARLIER, EARLIER, null);
     }
 }

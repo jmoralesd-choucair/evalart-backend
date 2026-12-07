@@ -11,9 +11,12 @@ import static org.mockito.Mockito.when;
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
+import com.evalart.franchises.domain.exception.InsufficientStockException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
+import com.evalart.franchises.domain.exception.StockConflictException;
 import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.domain.repository.ProductRepository;
+import com.evalart.franchises.domain.repository.ProductStockStore;
 import com.evalart.franchises.i18n.TranslatedName;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,13 +38,14 @@ class ProductServiceTest {
     @Mock BranchService branchService;
     @Mock FranchiseService franchiseService;
     @Mock ProductRepository products;
+    @Mock ProductStockStore stockStore;
     @Mock AuditLogService audit;
 
     ProductService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProductService(branchService, franchiseService, products, audit, CLOCK);
+        service = new ProductService(branchService, franchiseService, products, stockStore, audit, CLOCK);
         when(branchService.findActiveById("f1", "b1")).thenReturn(Mono.just(branch("b1", "f1", "Centro")));
         when(products.save(any(Product.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(audit.record(any(), anyString(), any(), any(), any())).thenReturn(Mono.empty());
@@ -74,8 +78,9 @@ class ProductServiceTest {
     @Test
     void updateStockRecordsPreviousAndNewValue() {
         when(products.findByIdAndBranchIdAndDeletedAtIsNull("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 5)));
+        when(stockStore.setStock("f1", "b1", "p1", 40, null, NOW)).thenReturn(Mono.just(product("p1", "b1", "Burger", 40)));
 
-        StepVerifier.create(service.updateStock("f1", "b1", "p1", 40))
+        StepVerifier.create(service.updateStock("f1", "b1", "p1", 40, null))
                 .assertNext(product -> assertThat(product.stock()).isEqualTo(40))
                 .verifyComplete();
 
@@ -89,7 +94,7 @@ class ProductServiceTest {
     void productFromAnotherBranchIsNotFound() {
         when(products.findByIdAndBranchIdAndDeletedAtIsNull("p1", "b1")).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.updateStock("f1", "b1", "p1", 1)).expectError(ResourceNotFoundException.class).verify();
+        StepVerifier.create(service.updateStock("f1", "b1", "p1", 1, null)).expectError(ResourceNotFoundException.class).verify();
     }
 
     @Test
@@ -122,5 +127,54 @@ class ProductServiceTest {
                 })
                 .assertNext(top -> assertThat(top.product().id()).isEqualTo("p4"))
                 .verifyComplete();
+    }
+
+    @Test
+    void movementAppliesDeltaAndAuditsPreviousStock() {
+        when(stockStore.applyDelta("f1", "b1", "p1", -20, NOW)).thenReturn(Mono.just(product("p1", "b1", "Burger", 80)));
+
+        StepVerifier.create(service.moveStock("f1", "b1", "p1", -20))
+                .assertNext(product -> assertThat(product.stock()).isEqualTo(80))
+                .verifyComplete();
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> changes = ArgumentCaptor.forClass(Map.class);
+        verify(audit).record(eq(AuditAction.UPDATE), eq("Product"), any(), any(), changes.capture());
+        assertThat(changes.getValue()).containsEntry("stock", Map.of("from", 100, "to", 80));
+    }
+
+    @Test
+    void rejectedMovementReportsAvailableStockAndIsAudited() {
+        when(stockStore.applyDelta("f1", "b1", "p1", -20, NOW)).thenReturn(Mono.empty());
+        when(products.findByIdAndBranchId("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 15)));
+
+        StepVerifier.create(service.moveStock("f1", "b1", "p1", -20))
+                .expectErrorSatisfies(error -> {
+                    assertThat(error).isInstanceOf(InsufficientStockException.class);
+                    assertThat(((InsufficientStockException) error).available()).isEqualTo(15);
+                    assertThat(((InsufficientStockException) error).requested()).isEqualTo(20);
+                })
+                .verify();
+
+        verify(audit).record(eq(AuditAction.STOCK_REJECTED), eq("Product"), any(), any(), any());
+    }
+
+    @Test
+    void movementOnMissingProductIsNotFound() {
+        when(stockStore.applyDelta("f1", "b1", "p1", -1, NOW)).thenReturn(Mono.empty());
+        when(products.findByIdAndBranchId("p1", "b1")).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.moveStock("f1", "b1", "p1", -1)).expectError(ResourceNotFoundException.class).verify();
+    }
+
+    @Test
+    void versionMismatchOnAbsoluteSetReportsCurrentStock() {
+        when(products.findByIdAndBranchIdAndDeletedAtIsNull("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 5)));
+        when(stockStore.setStock("f1", "b1", "p1", 9, 7L, NOW)).thenReturn(Mono.empty());
+        when(products.findByIdAndBranchId("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 5)));
+
+        StepVerifier.create(service.updateStock("f1", "b1", "p1", 9, 7L))
+                .expectError(StockConflictException.class)
+                .verify();
     }
 }

@@ -29,7 +29,7 @@ class ProductControllerTest {
     @MockitoBean ProductService productService;
 
     private static Product product(int stock) {
-        return new Product("p1", "f1", "b1", "Hamburguesa Clásica", "Classic Burger", stock, NOW, NOW, null);
+        return new Product("p1", "f1", "b1", "Hamburguesa Clásica", "Classic Burger", stock, 3L, NOW, NOW, null);
     }
 
     @Test
@@ -55,13 +55,13 @@ class ProductControllerTest {
 
     @Test
     void stockUpdateOnBothRouteSets() {
-        when(productService.updateStock("f1", "b1", "p1", 40)).thenReturn(Mono.just(product(40)));
+        when(productService.updateStock("f1", "b1", "p1", 40, null)).thenReturn(Mono.just(product(40)));
 
         client.patch().uri(ES + "/p1/stock").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"stock\":40}")
-                .exchange().expectStatus().isOk().expectBody().jsonPath("$.stock").isEqualTo(40);
+                .exchange().expectStatus().isOk().expectHeader().valueEquals("ETag", "\"3\"").expectBody().jsonPath("$.stock").isEqualTo(40);
         client.patch().uri(EN + "/p1/stock").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"stock\":40}")
                 .exchange().expectStatus().isOk().expectBody().jsonPath("$.name").isEqualTo("Classic Burger");
-        verify(productService, org.mockito.Mockito.times(2)).updateStock("f1", "b1", "p1", 40);
+        verify(productService, org.mockito.Mockito.times(2)).updateStock("f1", "b1", "p1", 40, null);
     }
 
     @Test
@@ -70,5 +70,44 @@ class ProductControllerTest {
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.errors.stock").isEqualTo("El stock es obligatorio");
+    }
+
+    @Test
+    void movementReturnsLocalizedConflictWithAvailableAndRequested() {
+        when(productService.moveStock("f1", "b1", "p1", -20))
+                .thenReturn(Mono.error(new com.evalart.franchises.domain.exception.InsufficientStockException(15, 20)));
+
+        client.post().uri(ES + "/p1/stock/movimientos").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"delta\":-20}")
+                .exchange()
+                .expectStatus().isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.available").isEqualTo(15)
+                .jsonPath("$.requested").isEqualTo(20)
+                .jsonPath("$.detail").isEqualTo("Stock insuficiente: solo quedan 15 unidades disponibles y se solicitaron 20.");
+
+        when(productService.moveStock("f1", "b1", "p1", -20))
+                .thenReturn(Mono.error(new com.evalart.franchises.domain.exception.InsufficientStockException(15, 20)));
+        client.post().uri(EN + "/p1/stock/movements").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"delta\":-20}")
+                .exchange()
+                .expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.detail").isEqualTo("Insufficient stock: only 15 units available, 20 requested.");
+    }
+
+    @Test
+    void zeroOrMissingDeltaIsRejected() {
+        client.post().uri(EN + "/p1/stock/movements").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"delta\":0}")
+                .exchange().expectStatus().isBadRequest().expectBody().jsonPath("$.errors.delta").exists();
+        client.post().uri(EN + "/p1/stock/movements").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                .exchange().expectStatus().isBadRequest().expectBody().jsonPath("$.errors.delta").isEqualTo("The movement (delta) is required");
+    }
+
+    @Test
+    void ifMatchHeaderIsPassedAsExpectedVersion() {
+        when(productService.updateStock("f1", "b1", "p1", 9, 3L)).thenReturn(Mono.just(product(9)));
+
+        client.patch().uri(EN + "/p1/stock").header("If-Match", "\"3\"").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"stock\":9}")
+                .exchange().expectStatus().isOk();
+        verify(productService).updateStock("f1", "b1", "p1", 9, 3L);
     }
 }

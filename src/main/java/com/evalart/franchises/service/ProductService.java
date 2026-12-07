@@ -3,14 +3,19 @@ package com.evalart.franchises.service;
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
 import com.evalart.franchises.domain.exception.ConflictException;
+import com.evalart.franchises.domain.exception.InsufficientStockException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
+import com.evalart.franchises.domain.exception.StockConflictException;
+import com.evalart.franchises.domain.exception.StockLimitExceededException;
 import com.evalart.franchises.domain.model.Branch;
 import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.domain.repository.ProductRepository;
+import com.evalart.franchises.domain.repository.ProductStockStore;
 import com.evalart.franchises.i18n.TranslatedName;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -27,6 +32,7 @@ public class ProductService {
     private final BranchService branchService;
     private final FranchiseService franchiseService;
     private final ProductRepository products;
+    private final ProductStockStore stockStore;
     private final AuditLogService audit;
     private final Clock clock;
 
@@ -34,11 +40,13 @@ public class ProductService {
             BranchService branchService,
             FranchiseService franchiseService,
             ProductRepository products,
+            ProductStockStore stockStore,
             AuditLogService audit,
             Clock clock) {
         this.branchService = branchService;
         this.franchiseService = franchiseService;
         this.products = products;
+        this.stockStore = stockStore;
         this.audit = audit;
         this.clock = clock;
     }
@@ -74,12 +82,50 @@ public class ProductService {
                         NameRules.namesChange(current.names(), saved.names())).thenReturn(saved)));
     }
 
-    public Mono<Product> updateStock(String franchiseId, String branchId, String productId, int stock) {
+    public Mono<Product> updateStock(
+            String franchiseId, String branchId, String productId, int stock, Long expectedVersion) {
         return findActiveById(franchiseId, branchId, productId)
-                .flatMap(current -> products.save(current.withStock(stock, clock.instant()))
-                        .flatMap(saved -> audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
-                                Map.of("stock", Map.of("from", current.stock(), "to", saved.stock())))
-                                .thenReturn(saved)));
+                .flatMap(current -> stockStore.setStock(franchiseId, branchId, productId, stock, expectedVersion, clock.instant())
+                        .switchIfEmpty(Mono.defer(() -> failStockWrite(franchiseId, branchId, productId)))
+                        .flatMap(saved -> onStockChanged(current.stock(), saved)));
+    }
+
+    public Mono<Product> moveStock(String franchiseId, String branchId, String productId, int delta) {
+        return stockStore.applyDelta(franchiseId, branchId, productId, delta, clock.instant())
+                .flatMap(saved -> onStockChanged(saved.stock() - delta, saved))
+                .switchIfEmpty(Mono.defer(() -> rejectMovement(franchiseId, branchId, productId, delta)));
+    }
+
+    private Mono<Product> failStockWrite(String franchiseId, String branchId, String productId) {
+        return findActiveProductOrNotFound(franchiseId, branchId, productId)
+                .flatMap(current -> Mono.<Product>error(new StockConflictException(current.stock(), current.version())));
+    }
+
+    private Mono<Product> rejectMovement(String franchiseId, String branchId, String productId, int delta) {
+        return findActiveProductOrNotFound(franchiseId, branchId, productId)
+                .flatMap(current -> {
+                    RuntimeException rejection = delta < 0 || current.stock() + delta <= ProductStockStore.MAX_STOCK
+                            ? new InsufficientStockException(current.stock(), -delta)
+                            : new StockLimitExceededException(current.stock(), delta, ProductStockStore.MAX_STOCK);
+                    Map<String, Object> details = new HashMap<>();
+                    details.put("requested", delta);
+                    details.put("available", current.stock());
+                    return audit.record(AuditAction.STOCK_REJECTED, ENTITY_TYPE, current.id(), current.esName(), details)
+                            .then(Mono.<Product>error(rejection));
+                });
+    }
+
+    private Mono<Product> findActiveProductOrNotFound(String franchiseId, String branchId, String productId) {
+        return products.findByIdAndBranchId(productId, branchId)
+                .filter(product -> !product.isDeleted() && franchiseId.equals(product.franchiseId()))
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, productId)));
+    }
+
+    // Single place that runs after every successful stock write; cache eviction and events attach here.
+    private Mono<Product> onStockChanged(int previousStock, Product saved) {
+        return audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
+                        Map.of("stock", Map.of("from", previousStock, "to", saved.stock())))
+                .thenReturn(saved);
     }
 
     public Mono<Void> delete(String franchiseId, String branchId, String productId) {

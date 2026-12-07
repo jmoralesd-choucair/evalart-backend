@@ -29,6 +29,10 @@ public abstract class DomainException extends RuntimeException implements Messag
         return getMessage();
     }
 
+    public java.util.Map<String, Object> properties() {
+        return java.util.Map.of();
+    }
+
     protected static MessageSourceResolvable entity(String entityType) {
         return new DefaultMessageSourceResolvable(new String[] {"entity." + entityType}, entityType);
     }

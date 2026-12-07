@@ -176,7 +176,7 @@ class FranchiseControllerTest {
     @Test
     void detailIncludesBranchesAndProducts() {
         Branch branch = new Branch("b1", "f1", "Sucursal Centro", "Downtown", NOW, NOW, null);
-        Product product = new Product("p1", "f1", "b1", "Hamburguesa Clásica", null, 25, NOW, NOW, null);
+        Product product = new Product("p1", "f1", "b1", "Hamburguesa Clásica", null, 25, 0L, NOW, NOW, null);
         when(franchiseService.findDetail("f1")).thenReturn(Mono.just(
                 new FranchiseWithBranches(franchise(null), List.of(new BranchWithProducts(branch, List.of(product))))));
 
@@ -207,7 +207,7 @@ class FranchiseControllerTest {
     @Test
     void topStockRoutesResolveNamesInRequestLanguage() {
         Branch branch = new Branch("b1", "f1", "Sucursal Centro", "Downtown", NOW, NOW, null);
-        Product product = new Product("p1", "f1", "b1", "Hamburguesa Clásica", "Classic Burger", 25, NOW, NOW, null);
+        Product product = new Product("p1", "f1", "b1", "Hamburguesa Clásica", "Classic Burger", 25, 0L, NOW, NOW, null);
         when(productService.findTopStockPerBranch("f1")).thenReturn(Flux.just(new TopStockProduct(branch, product)));
 
         client.get().uri("/api/v1/en/franchises/f1/top-stock-products").exchange()

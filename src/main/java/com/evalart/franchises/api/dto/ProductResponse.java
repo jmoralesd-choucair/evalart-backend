@@ -13,6 +13,7 @@ public record ProductResponse(
         @Schema(description = "Name in English, null when not translated", example = "Classic Burger", nullable = true)
         @JsonProperty("en_name") String enName,
         @Schema(description = "Units in stock", example = "25", minimum = "0") int stock,
+        @Schema(description = "Version used for optimistic locking; also sent as the ETag header", example = "3") Long version,
         @Schema(description = "Creation instant (UTC)", example = "2026-01-15T14:40:00Z") Instant createdAt,
         @Schema(description = "Last update instant (UTC)", example = "2026-01-16T09:00:00Z") Instant updatedAt) {
 }
