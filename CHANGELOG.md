@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.2] - Documentación en tercera persona impersonal
+
+Rama: `doc/1.2.2/impersonal-documentation-style`
+
+### Changed
+- Documentación reescrita en tercera persona impersonal (`README.md`, `GETTINGSTARTED.md`, `CHANGELOG.md`, `docs/PLAN.md` e `infra/terraform/README.md`): sin tuteo, imperativos dirigidos al lector ni posesivos de segunda persona. Se conservan comandos, URLs, imágenes y enlaces internos.
+
 ## [1.2.1] - Guía visual paso a paso
 
 Rama: `doc/1.2.1/readme-visual-guide`
