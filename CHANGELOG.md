@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.5] - Captura de la cabecera Location corregida
+
+Rama: `fix/1.2.5/clean-location-screenshot`
+
+### Fixed
+- La captura `docs/images/31-curl-02-location.png` mostraba secuencias de hipervínculo de terminal (OSC 8) emitidas por curl en la cabecera `Location`; se regeneró desde la misma salida real con esas secuencias filtradas.
+
 ## [1.2.4] - Conteo de pruebas corregido
 
 Rama: `fix/1.2.4/readme-test-count`
