@@ -15,6 +15,9 @@ server:
 app:
   soft-delete:
     retention: ${SOFT_DELETE_RETENTION:30d}
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin12345}
 
 management:
   endpoints:
