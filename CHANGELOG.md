@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.4] - 2026-12-07
+
+Rama: `fix/1.2.4/readme-test-count`
+
+### Fixed
+- Conteo de pruebas del README actualizado a 191 (83 unitarias, 29 de capa web y 79 de integración); se elimina la mención a pruebas parametrizadas, que no existen.
+
 ## [1.2.2] - Documentación en tercera persona impersonal
 
 Rama: `doc/1.2.2/impersonal-documentation-style`
