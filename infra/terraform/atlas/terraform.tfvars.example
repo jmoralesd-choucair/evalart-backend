@@ -1,0 +1,6 @@
+atlas_org_id = "000000000000000000000000"
+
+# Credentials: export TF_VAR_atlas_public_key / TF_VAR_atlas_private_key instead of writing them here.
+
+# region         = "US_EAST_1"
+# ip_access_list = ["203.0.113.10/32"]
