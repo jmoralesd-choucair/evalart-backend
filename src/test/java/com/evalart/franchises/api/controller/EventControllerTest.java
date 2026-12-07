@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import com.evalart.franchises.api.dto.ChangeEventResponse;
 import com.evalart.franchises.audit.AuditAction;
+import com.evalart.franchises.config.AdminProperties;
 import com.evalart.franchises.config.EventsProperties;
 import com.evalart.franchises.event.ChangeEventStream;
 import com.evalart.franchises.event.EntityChangedEvent;
@@ -23,7 +24,7 @@ import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 @WebFluxTest(EventController.class)
-@EnableConfigurationProperties(EventsProperties.class)
+@EnableConfigurationProperties({EventsProperties.class, AdminProperties.class})
 class EventControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");

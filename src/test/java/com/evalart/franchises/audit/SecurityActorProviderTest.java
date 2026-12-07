@@ -39,4 +39,28 @@ class SecurityActorProviderTest {
                 .expectNext("api")
                 .verifyComplete();
     }
+
+    @Test
+    void anonymousCallersOfThePanelAreRecordedAsPanel() {
+        var anonymous = new AnonymousAuthenticationToken("key", "anonymousUser", List.of(AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS").get(0)));
+
+        StepVerifier.create(provider.currentActor()
+                        .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
+                                reactor.core.publisher.Mono.just(new SecurityContextImpl(anonymous))))
+                        .contextWrite(context -> context.put(ActorChannel.CONTEXT_KEY, ActorChannel.PANEL)))
+                .expectNext("panel")
+                .verifyComplete();
+    }
+
+    @Test
+    void authenticatedUserWinsOverTheChannel() {
+        var authentication = UsernamePasswordAuthenticationToken.authenticated("maria", "n/a", AuthorityUtils.createAuthorityList("ROLE_ADMIN"));
+
+        StepVerifier.create(provider.currentActor()
+                        .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(
+                                reactor.core.publisher.Mono.just(new SecurityContextImpl(authentication))))
+                        .contextWrite(context -> context.put(ActorChannel.CONTEXT_KEY, ActorChannel.PANEL)))
+                .expectNext("maria")
+                .verifyComplete();
+    }
 }

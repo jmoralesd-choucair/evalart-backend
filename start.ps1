@@ -106,6 +106,8 @@ $adminUser = Get-Or 'ADMIN_USERNAME' 'admin'
 $adminPass = Get-Or 'ADMIN_PASSWORD' 'admin12345'
 $meUser = Get-Or 'MONGO_EXPRESS_USER' 'admin'
 $mePass = Get-Or 'MONGO_EXPRESS_PASSWORD' 'admin12345'
+$adminAccess = if ((Get-Or 'ADMIN_AUTH_ENABLED' 'false') -eq 'true') { "usuario: $adminUser / clave: $adminPass" } else { 'acceso abierto' }
+$meAccess = if ((Get-Or 'MONGO_EXPRESS_BASICAUTH' 'false') -eq 'true') { "usuario: $meUser / clave: $mePass" } else { 'acceso abierto' }
 
 Write-Host ''
 Write-Host 'Franchises API en ejecución' -ForegroundColor Green
@@ -113,8 +115,8 @@ Write-Host '------------------------------------------------------------------'
 Write-Host ('{0,-22} {1}' -f 'API (es):', "$base/api/v1/es/franquicias")
 Write-Host ('{0,-22} {1}' -f 'API (en):', "$base/api/v1/en/franchises")
 Write-Host ('{0,-22} {1}' -f 'Swagger UI:', "$base/swagger-ui.html")
-Write-Host ('{0,-22} {1}' -f 'Panel de admin:', "$base/admin  (usuario: $adminUser / clave: $adminPass)")
-Write-Host ('{0,-22} {1}' -f 'Mongo Express:', "http://localhost:$($env:MONGO_EXPRESS_PORT)  (usuario: $meUser / clave: $mePass)")
+Write-Host ('{0,-22} {1}' -f 'Panel de admin:', "$base/admin  ($adminAccess)")
+Write-Host ('{0,-22} {1}' -f 'Mongo Express:', "http://localhost:$($env:MONGO_EXPRESS_PORT)  ($meAccess)")
 Write-Host ('{0,-22} {1}' -f 'RedisInsight:', "http://localhost:$($env:REDISINSIGHT_PORT)")
 Write-Host ('{0,-22} {1}' -f 'MongoDB (Compass):', "mongodb://localhost:$($env:MONGO_PORT)/franchises")
 Write-Host ('{0,-22} {1}' -f 'Redis (redis-cli):', "redis-cli -p $($env:REDIS_PORT)")

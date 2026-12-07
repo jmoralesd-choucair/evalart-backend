@@ -25,11 +25,23 @@ public class SecurityConfig {
     public static final String LOGIN_PATH = "/admin/login";
 
     @Bean
-    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http, AdminProperties admin) {
+        // CSRF stays on for the panel even when it is open: any page on the internet could otherwise submit its forms.
+        http.csrf(csrf -> csrf.requireCsrfProtectionMatcher(new AndServerWebExchangeMatcher(
+                ServerWebExchangeMatchers.pathMatchers(ADMIN_PATH, "/admin/**"),
+                CsrfWebFilter.DEFAULT_CSRF_MATCHER)));
+        if (admin.authEnabled()) {
+            requireLogin(http);
+        } else {
+            http.authorizeExchange(exchanges -> exchanges.anyExchange().permitAll());
+        }
+        return http.build();
+    }
+
+    private void requireLogin(ServerHttpSecurity http) {
         RedirectServerLogoutSuccessHandler logoutSuccess = new RedirectServerLogoutSuccessHandler();
         logoutSuccess.setLogoutSuccessUrl(URI.create(LOGIN_PATH + "?logout"));
-        return http
-                .authorizeExchange(exchanges -> exchanges
+        http.authorizeExchange(exchanges -> exchanges
                         .pathMatchers(LOGIN_PATH, "/admin/admin.css", "/admin/live.js").permitAll()
                         .pathMatchers(ADMIN_PATH, "/admin/**").authenticated()
                         .anyExchange().permitAll())
@@ -39,11 +51,7 @@ public class SecurityConfig {
                         .authenticationFailureHandler(new RedirectServerAuthenticationFailureHandler(LOGIN_PATH + "?error")))
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
-                        .logoutSuccessHandler(logoutSuccess))
-                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(new AndServerWebExchangeMatcher(
-                        ServerWebExchangeMatchers.pathMatchers(ADMIN_PATH, "/admin/**"),
-                        CsrfWebFilter.DEFAULT_CSRF_MATCHER)))
-                .build();
+                        .logoutSuccessHandler(logoutSuccess));
     }
 
     @Bean
