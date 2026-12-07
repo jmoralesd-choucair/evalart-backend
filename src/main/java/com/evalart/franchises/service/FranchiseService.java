@@ -11,6 +11,8 @@ import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.domain.repository.BranchRepository;
 import com.evalart.franchises.domain.repository.FranchiseRepository;
 import com.evalart.franchises.domain.repository.ProductRepository;
+import com.evalart.franchises.event.ChangeEventPublisher;
+import com.evalart.franchises.event.EntityChangedEvent;
 import com.evalart.franchises.i18n.TranslatedName;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,6 +34,7 @@ public class FranchiseService {
     private final ProductRepository products;
     private final AuditLogService audit;
     private final FranchiseCache cache;
+    private final ChangeEventPublisher events;
     private final Clock clock;
 
     public FranchiseService(
@@ -40,12 +43,14 @@ public class FranchiseService {
             ProductRepository products,
             AuditLogService audit,
             FranchiseCache cache,
+            ChangeEventPublisher events,
             Clock clock) {
         this.franchises = franchises;
         this.branches = branches;
         this.products = products;
         this.audit = audit;
         this.cache = cache;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -79,7 +84,7 @@ public class FranchiseService {
                 .flatMap(franchises::save)
                 .flatMap(saved -> audit.record(AuditAction.CREATE, ENTITY_TYPE, saved.id(), saved.esName(),
                         NameRules.created(saved.names())).thenReturn(saved))
-                .flatMap(saved -> cache.evict(saved.id()).thenReturn(saved));
+                .flatMap(saved -> afterChange(AuditAction.CREATE, saved));
     }
 
     public Mono<Franchise> rename(String id, TranslatedName names) {
@@ -87,22 +92,18 @@ public class FranchiseService {
                 .then(Mono.defer(() -> franchises.save(current.renamed(names, clock.instant()))))
                 .flatMap(saved -> audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
                         NameRules.namesChange(current.names(), saved.names())).thenReturn(saved))
-                .flatMap(saved -> cache.evict(id).thenReturn(saved)));
+                .flatMap(saved -> afterChange(AuditAction.UPDATE, saved)));
     }
 
     public Mono<Void> delete(String id) {
         return findActiveById(id).flatMap(franchise -> {
             Instant deletedAt = clock.instant();
             return softDelete(franchise, deletedAt)
-                    .thenMany(branches.findByFranchiseIdAndDeletedAtIsNullOrderByEsNameAsc(id)
-                            .concatMap(branch -> branches.save(branch.deletedAt(deletedAt))
-                                    .flatMap(saved -> audit.record(AuditAction.DELETE, BranchService.ENTITY_TYPE,
-                                            saved.id(), saved.esName(), NameRules.deletedAt(null, deletedAt.toString())))))
-                    .thenMany(products.findByFranchiseIdAndDeletedAtIsNull(id)
-                            .concatMap(product -> products.save(product.deletedAt(deletedAt))
-                                    .flatMap(saved -> audit.record(AuditAction.DELETE, ProductService.ENTITY_TYPE,
-                                            saved.id(), saved.esName(), NameRules.deletedAt(null, deletedAt.toString())))))
-                    .then(cache.evict(id));
+                    .map(saved -> EntityChangedEvent.of(AuditAction.DELETE, saved, deletedAt))
+                    .concatWith(deleteBranches(id, deletedAt))
+                    .concatWith(deleteProducts(id, deletedAt))
+                    .collectList()
+                    .flatMap(changes -> publishAfterEviction(id, changes));
         });
     }
 
@@ -119,8 +120,11 @@ public class FranchiseService {
                                     .flatMap(saved -> audit.record(AuditAction.RESTORE, ENTITY_TYPE, saved.id(),
                                             saved.esName(), NameRules.deletedAt(deletedAt.toString(), null))
                                             .thenReturn(saved))
-                                    .flatMap(saved -> restoreChildren(id, deletedAt, now)
-                                            .then(cache.evict(id))
+                                    .flatMap(saved -> Mono.just(EntityChangedEvent.of(AuditAction.RESTORE, saved, now))
+                                            .concatWith(restoreBranches(id, deletedAt, now))
+                                            .concatWith(restoreProducts(id, deletedAt, now))
+                                            .collectList()
+                                            .flatMap(changes -> publishAfterEviction(id, changes))
                                             .thenReturn(saved));
                         }));
     }
@@ -141,16 +145,45 @@ public class FranchiseService {
                         NameRules.deletedAt(null, deletedAt.toString())).thenReturn(saved));
     }
 
-    private Mono<Void> restoreChildren(String franchiseId, Instant deletedAt, Instant now) {
+    private Flux<EntityChangedEvent> deleteBranches(String franchiseId, Instant deletedAt) {
+        return branches.findByFranchiseIdAndDeletedAtIsNullOrderByEsNameAsc(franchiseId)
+                .concatMap(branch -> branches.save(branch.deletedAt(deletedAt))
+                        .flatMap(saved -> audit.record(AuditAction.DELETE, BranchService.ENTITY_TYPE, saved.id(),
+                                saved.esName(), NameRules.deletedAt(null, deletedAt.toString())).thenReturn(saved))
+                        .map(saved -> EntityChangedEvent.of(AuditAction.DELETE, saved, deletedAt)));
+    }
+
+    private Flux<EntityChangedEvent> deleteProducts(String franchiseId, Instant deletedAt) {
+        return products.findByFranchiseIdAndDeletedAtIsNull(franchiseId)
+                .concatMap(product -> products.save(product.deletedAt(deletedAt))
+                        .flatMap(saved -> audit.record(AuditAction.DELETE, ProductService.ENTITY_TYPE, saved.id(),
+                                saved.esName(), NameRules.deletedAt(null, deletedAt.toString())).thenReturn(saved))
+                        .map(saved -> EntityChangedEvent.of(AuditAction.DELETE, saved, deletedAt)));
+    }
+
+    private Flux<EntityChangedEvent> restoreBranches(String franchiseId, Instant deletedAt, Instant now) {
         return branches.findByFranchiseIdAndDeletedAt(franchiseId, deletedAt)
                 .concatMap(branch -> branches.save(branch.restored(now))
                         .flatMap(saved -> audit.record(AuditAction.RESTORE, BranchService.ENTITY_TYPE, saved.id(),
-                                saved.esName(), NameRules.deletedAt(deletedAt.toString(), null))))
-                .thenMany(products.findByFranchiseIdAndDeletedAt(franchiseId, deletedAt)
-                        .concatMap(product -> products.save(product.restored(now))
-                                .flatMap(saved -> audit.record(AuditAction.RESTORE, ProductService.ENTITY_TYPE,
-                                        saved.id(), saved.esName(), NameRules.deletedAt(deletedAt.toString(), null)))))
-                .then();
+                                saved.esName(), NameRules.deletedAt(deletedAt.toString(), null)).thenReturn(saved))
+                        .map(saved -> EntityChangedEvent.of(AuditAction.RESTORE, saved, now)));
+    }
+
+    private Flux<EntityChangedEvent> restoreProducts(String franchiseId, Instant deletedAt, Instant now) {
+        return products.findByFranchiseIdAndDeletedAt(franchiseId, deletedAt)
+                .concatMap(product -> products.save(product.restored(now))
+                        .flatMap(saved -> audit.record(AuditAction.RESTORE, ProductService.ENTITY_TYPE, saved.id(),
+                                saved.esName(), NameRules.deletedAt(deletedAt.toString(), null)).thenReturn(saved))
+                        .map(saved -> EntityChangedEvent.of(AuditAction.RESTORE, saved, now)));
+    }
+
+    private Mono<Franchise> afterChange(AuditAction action, Franchise saved) {
+        return publishAfterEviction(saved.id(), List.of(EntityChangedEvent.of(action, saved, clock.instant())))
+                .thenReturn(saved);
+    }
+
+    private Mono<Void> publishAfterEviction(String franchiseId, List<EntityChangedEvent> changes) {
+        return cache.evict(franchiseId).then(Mono.defer(() -> events.publishAll(changes)));
     }
 
     private Mono<Void> ensureNamesAvailable(TranslatedName names, TranslatedName current) {

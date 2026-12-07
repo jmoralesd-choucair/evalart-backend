@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
 import com.evalart.franchises.cache.FranchiseCache;
+import com.evalart.franchises.event.ChangeEventPublisher;
+import com.evalart.franchises.event.EntityChangedEvent;
 import com.evalart.franchises.domain.exception.ConflictException;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -19,10 +21,13 @@ import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.domain.repository.BranchRepository;
 import com.evalart.franchises.domain.repository.ProductRepository;
 import com.evalart.franchises.i18n.TranslatedName;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -40,12 +45,15 @@ class BranchServiceTest {
     @Mock ProductRepository products;
     @Mock AuditLogService audit;
     @Mock FranchiseCache cache;
+    @Mock ChangeEventPublisher events;
 
     BranchService service;
 
     @BeforeEach
     void setUp() {
-        service = new BranchService(franchiseService, branches, products, audit, cache, CLOCK);
+        service = new BranchService(franchiseService, branches, products, audit, cache, events, CLOCK);
+        when(events.publish(any())).thenReturn(Mono.empty());
+        when(events.publishAll(any())).thenReturn(Mono.empty());
         when(cache.evict(any())).thenReturn(Mono.empty());
         when(franchiseService.findActiveById("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
         when(franchiseService.findIncludingDeleted("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
@@ -103,7 +111,12 @@ class BranchServiceTest {
         ArgumentCaptor<Product> product = ArgumentCaptor.forClass(Product.class);
         verify(products).save(product.capture());
         assertThat(product.getValue().deletedAt()).isEqualTo(NOW);
-        verify(cache).evict("f1");
+        InOrder order = Mockito.inOrder(cache, events);
+        order.verify(cache).evict("f1");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<EntityChangedEvent>> published = ArgumentCaptor.forClass(List.class);
+        order.verify(events).publishAll(published.capture());
+        assertThat(published.getValue()).extracting(EntityChangedEvent::entityType).containsExactly("Branch", "Product");
     }
 
     @Test
