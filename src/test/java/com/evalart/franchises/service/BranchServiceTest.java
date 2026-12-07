@@ -45,6 +45,7 @@ class BranchServiceTest {
     void setUp() {
         service = new BranchService(franchiseService, branches, products, audit, CLOCK);
         when(franchiseService.findActiveById("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
+        when(franchiseService.findIncludingDeleted("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null)));
         when(branches.save(any(Branch.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(products.save(any(Product.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
         when(audit.record(any(), anyString(), any(), any(), any())).thenReturn(Mono.empty());
@@ -102,11 +103,11 @@ class BranchServiceTest {
     }
 
     @Test
-    void restoreFailsWhenFranchiseIsDeleted() {
-        when(franchiseService.findActiveById("f1")).thenReturn(Mono.error(new ResourceNotFoundException("Franchise", "f1")));
+    void restoreIsConflictWhenFranchiseIsDeleted() {
+        when(franchiseService.findIncludingDeleted("f1")).thenReturn(Mono.just(franchise("f1", "Corral", null).deletedAt(EARLIER)));
         when(branches.findByIdAndFranchiseId("b1", "f1")).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.restore("f1", "b1")).expectError(ResourceNotFoundException.class).verify();
+        StepVerifier.create(service.restore("f1", "b1")).expectError(ConflictException.class).verify();
     }
 
     @Test

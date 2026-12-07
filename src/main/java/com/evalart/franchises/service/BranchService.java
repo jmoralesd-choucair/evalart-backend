@@ -43,6 +43,12 @@ public class BranchService {
                 .thenMany(branches.findByFranchiseIdAndDeletedAtIsNullOrderByEsNameAsc(franchiseId));
     }
 
+    public Mono<Branch> findIncludingDeleted(String franchiseId, String branchId) {
+        return franchiseService.findIncludingDeleted(franchiseId)
+                .then(branches.findByIdAndFranchiseId(branchId, franchiseId))
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, branchId)));
+    }
+
     public Mono<Branch> findActiveById(String franchiseId, String branchId) {
         return franchiseService.findActiveById(franchiseId)
                 .then(branches.findByIdAndFranchiseIdAndDeletedAtIsNull(branchId, franchiseId))
@@ -87,7 +93,9 @@ public class BranchService {
     }
 
     public Mono<Branch> restore(String franchiseId, String branchId) {
-        return franchiseService.findActiveById(franchiseId)
+        return franchiseService.findIncludingDeleted(franchiseId)
+                .filter(franchise -> !franchise.isDeleted())
+                .switchIfEmpty(Mono.error(() -> ConflictException.parentDeleted(ENTITY_TYPE, FranchiseService.ENTITY_TYPE, franchiseId)))
                 .then(branches.findByIdAndFranchiseId(branchId, franchiseId))
                 .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, branchId)))
                 .filter(Branch::isDeleted)

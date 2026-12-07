@@ -140,7 +140,9 @@ public class ProductService {
     }
 
     public Mono<Product> restore(String franchiseId, String branchId, String productId) {
-        return branchService.findActiveById(franchiseId, branchId)
+        return branchService.findIncludingDeleted(franchiseId, branchId)
+                .filter(branch -> !branch.isDeleted())
+                .switchIfEmpty(Mono.error(() -> ConflictException.parentDeleted(ENTITY_TYPE, BranchService.ENTITY_TYPE, branchId)))
                 .then(products.findByIdAndBranchId(productId, branchId))
                 .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, productId)))
                 .filter(Product::isDeleted)

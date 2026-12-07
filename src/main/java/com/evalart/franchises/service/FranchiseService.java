@@ -54,6 +54,10 @@ public class FranchiseService {
                 .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, id)));
     }
 
+    public Mono<Franchise> findIncludingDeleted(String id) {
+        return franchises.findById(id).switchIfEmpty(Mono.error(() -> new ResourceNotFoundException(ENTITY_TYPE, id)));
+    }
+
     public Mono<FranchiseWithBranches> findDetail(String id) {
         return findActiveById(id).flatMap(franchise -> Mono.zip(
                         branches.findByFranchiseIdAndDeletedAtIsNullOrderByEsNameAsc(id).collectList(),
