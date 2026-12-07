@@ -1,0 +1,383 @@
+# Guía de inicio
+
+Esta guía te lleva desde cero hasta tener la API funcionando, probarla con `curl` y Swagger, recorrer el panel de administración, ver los cambios en tiempo real e inspeccionar MongoDB y Redis. Para la visión general del proyecto consulta el [README](README.md).
+
+## Contenido
+
+1. [Prerrequisitos](#prerrequisitos)
+2. [Arranque con un comando](#arranque-con-un-comando)
+3. [Servicios, URLs y credenciales](#servicios-urls-y-credenciales)
+4. [Primeros pasos con curl](#primeros-pasos-con-curl)
+5. [Swagger UI](#swagger-ui)
+6. [Panel de administración](#panel-de-administración)
+7. [Tiempo real](#tiempo-real)
+8. [Monitoreo y datos](#monitoreo-y-datos)
+9. [Ejecución sin Docker](#ejecución-sin-docker)
+10. [Pruebas](#pruebas)
+11. [Solución de problemas](#solución-de-problemas)
+12. [Despliegue en la nube](#despliegue-en-la-nube)
+
+## Prerrequisitos
+
+- **Docker Desktop** (Windows/macOS) o **Docker Engine** (Linux) con **Docker Compose v2** (`docker compose version` debe responder).
+- Opcional, solo para ejecutar sin Docker o lanzar las pruebas desde tu máquina: **JDK 21**. No necesitas instalar Gradle (se usa el wrapper `./gradlew`).
+- Opcional: `jq` para extraer identificadores en los ejemplos de `curl`.
+
+## Arranque con un comando
+
+```bash
+./start.sh            # Linux / macOS
+```
+
+```powershell
+.\start.ps1           # Windows (PowerShell)
+```
+
+Opciones: `--no-browser` (`-NoBrowser` en PowerShell) para no abrir el navegador, y `-h`/`--help` en el script de Bash.
+
+Qué hace, paso a paso:
+
+1. **Verifica Docker**: que exista el comando, que el daemon responda y que Compose v2 esté disponible; si falta algo, muestra cómo resolverlo.
+2. **Carga `.env`** si existe (copia [`.env.example`](.env.example) a `.env` para personalizar valores).
+3. **Verifica los puertos del host** (`APP_PORT` 8080, `MONGO_PORT` 27017, `REDIS_PORT` 6379, `MONGO_EXPRESS_PORT` 8081, `REDISINSIGHT_PORT` 5540). Si uno está ocupado usa automáticamente el siguiente libre y lo avisa; dos servicios nunca reciben el mismo puerto.
+4. **Construye y levanta** los contenedores con `docker compose up -d --build` (la primera vez descarga imágenes y compila; puede tardar varios minutos).
+5. **Espera el healthcheck** de `/actuator/health` hasta 240 s (configurable con `HEALTH_TIMEOUT`); si no responde, imprime los últimos logs de la aplicación y termina con error.
+6. **Imprime las URLs y credenciales** de todos los servicios.
+7. **Abre Swagger UI** en el navegador (salvo `--no-browser`).
+
+Para detener:
+
+```bash
+./stop.sh             # detiene los contenedores y conserva los datos
+./stop.sh --purge     # además elimina los volúmenes (borra MongoDB, Redis y RedisInsight)
+```
+
+En Windows: `.\stop.ps1` y `.\stop.ps1 -Purge`.
+
+## Servicios, URLs y credenciales
+
+Los valores corresponden a los puertos por defecto; el script imprime los reales al terminar.
+
+| Servicio | URL / acceso | Credenciales por defecto |
+|----------|--------------|--------------------------|
+| API en español | http://localhost:8080/api/v1/es/franquicias | pública |
+| API en inglés | http://localhost:8080/api/v1/en/franchises | pública |
+| Swagger UI | http://localhost:8080/swagger-ui.html | pública |
+| Panel de administración | http://localhost:8080/admin | `admin` / `admin12345` |
+| Actuator | http://localhost:8080/actuator/health · `/actuator/metrics` | pública |
+| Mongo Express | http://localhost:8081 | `admin` / `admin12345` |
+| RedisInsight | http://localhost:5540 | sin login |
+| MongoDB (Compass) | `mongodb://localhost:27017/franchises` | sin autenticación |
+| Redis (`redis-cli`) | `localhost:6379` | sin autenticación |
+
+Variables que puedes sobrescribir (en `.env` o en el entorno antes de ejecutar el script):
+
+| Variable | Por defecto | Efecto |
+|----------|-------------|--------|
+| `APP_PORT` | `8080` | Puerto de la API en el host |
+| `MONGO_PORT` | `27017` | Puerto de MongoDB en el host |
+| `REDIS_PORT` | `6379` | Puerto de Redis en el host |
+| `MONGO_EXPRESS_PORT` | `8081` | Puerto de Mongo Express |
+| `REDISINSIGHT_PORT` | `5540` | Puerto de RedisInsight |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` | Acceso al panel `/admin` |
+| `MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD` | `admin` / `admin12345` | Acceso a Mongo Express |
+| `SOFT_DELETE_RETENTION` | `30d` | Días antes de la purga automática (TTL) |
+| `JAVA_OPTS` | vacío | Opciones adicionales de la JVM |
+
+> Cambia las credenciales por defecto si expones el stack fuera de tu máquina.
+
+## Primeros pasos con curl
+
+Los ejemplos usan el puerto 8080. Los identificadores se guardan en variables con `jq`; si no lo tienes, copia los `id` de cada respuesta.
+
+**1. Crear una franquicia (ruta en español).** `es_name` es obligatorio; `en_name` es opcional.
+
+```bash
+API=http://localhost:8080/api/v1
+FID=$(curl -s -X POST $API/es/franquicias -H 'Content-Type: application/json' \
+  -d '{"es_name":"Hamburguesas El Corral","en_name":"El Corral Burgers"}' | jq -r .id)
+echo $FID
+```
+
+**2. Agregar una sucursal.**
+
+```bash
+BID=$(curl -s -X POST $API/es/franquicias/$FID/sucursales -H 'Content-Type: application/json' \
+  -d '{"es_name":"Sucursal Centro","en_name":"Downtown Branch"}' | jq -r .id)
+```
+
+**3. Agregar productos** (`stock` por defecto `0`).
+
+```bash
+PID=$(curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos -H 'Content-Type: application/json' \
+  -d '{"es_name":"Hamburguesa Clásica","en_name":"Classic Burger","stock":100}' | jq -r .id)
+
+curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos -H 'Content-Type: application/json' \
+  -d '{"es_name":"Papas Fritas","stock":40}'
+```
+
+**4. Movimientos de stock (relativos y atómicos).** Éxito:
+
+```bash
+curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/movimientos \
+  -H 'Content-Type: application/json' -d '{"delta":-80}'
+```
+
+El producto queda con `stock: 20`. Ahora pide más de lo disponible y obtendrás un **409**:
+
+```bash
+curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/movimientos \
+  -H 'Content-Type: application/json' -d '{"delta":-50}'
+```
+
+```json
+{
+  "type": "about:blank",
+  "title": "Conflicto",
+  "status": 409,
+  "detail": "Stock insuficiente: solo quedan 20 unidades disponibles y se solicitaron 50.",
+  "available": 20,
+  "requested": 50
+}
+```
+
+**5. `ETag` e `If-Match` (valor absoluto con control de versión).**
+
+```bash
+curl -si $API/es/franquicias/$FID/sucursales/$BID/productos/$PID | grep -i '^etag'
+# ETag: "1"
+
+# Coincide: 200 y la versión sube
+curl -s -X PATCH $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock \
+  -H 'Content-Type: application/json' -H 'If-Match: "1"' -d '{"stock":60}'
+
+# Versión desactualizada: 409 con currentStock y currentVersion
+curl -s -X PATCH $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock \
+  -H 'Content-Type: application/json' -H 'If-Match: "1"' -d '{"stock":10}'
+```
+
+Sin `If-Match` el cambio es igualmente atómico, pero la última escritura gana.
+
+**6. Producto con más stock por sucursal.**
+
+```bash
+curl -s $API/es/franquicias/$FID/productos-mayor-stock
+```
+
+**7. Renombrar** (cualquier entidad; aquí la franquicia).
+
+```bash
+curl -s -X PATCH $API/es/franquicias/$FID -H 'Content-Type: application/json' \
+  -d '{"es_name":"Hamburguesas El Corral Colombia","en_name":"El Corral Burgers Colombia"}'
+```
+
+**8. Eliminar y restaurar.** Eliminar es lógico y en cascada; la papelera del panel muestra los días restantes.
+
+```bash
+curl -i -X DELETE $API/es/franquicias/$FID                       # 204
+curl -s -o /dev/null -w '%{http_code}\n' $API/es/franquicias/$FID # 404
+curl -s -X POST $API/es/franquicias/$FID/restaurar                # 200: vuelve con sus hijos
+```
+
+**9. Ruta en inglés y *fallback*.** Los mismos datos en `/en/...`; `name` se resuelve en inglés. Si `en_name` no existe, `name` devuelve el español (ahí está `Papas Fritas`, creada sin `en_name`).
+
+```bash
+curl -s $API/en/franchises/$FID/branches/$BID/products
+curl -s -X POST $API/en/franchises/$FID/branches/$BID/products/$PID/stock/movements \
+  -H 'Content-Type: application/json' -d '{"delta":-500}'      # 409 con el detalle en inglés
+```
+
+## Swagger UI
+
+Abre http://localhost:8080/swagger-ui.html. Arriba a la derecha hay un selector de definición con dos grupos:
+
+- **es**: rutas `/api/v1/es/**` (franquicias, sucursales, productos, eventos).
+- **en**: rutas `/api/v1/en/**`.
+
+Cada operación documenta parámetros, ejemplos y valores por defecto (por ejemplo `stock` = `0`) y las respuestas de error 400, 404 y 409. Usa **Try it out** → **Execute** para llamar a la API directamente. La especificación está en `/v3/api-docs`.
+
+## Panel de administración
+
+1. Entra a http://localhost:8080/admin e inicia sesión con `admin` / `admin12345` (o los valores de `ADMIN_USERNAME` y `ADMIN_PASSWORD`).
+2. **Panel**: contadores de franquicias, sucursales y productos activos, elementos en papelera, traducciones faltantes y actividad reciente.
+3. **Franquicias, sucursales y productos**: listado con búsqueda y paginación; crear, editar, ver detalle y eliminar. Antes de eliminar se muestra el impacto en cascada. En los productos puedes fijar el stock o aplicar un movimiento relativo.
+4. **Papelera** (`/admin/trash`): elementos eliminados con su ubicación, la fecha de eliminación y los **días restantes** antes de la purga; permite restaurarlos.
+5. **Bitácora** (`/admin/audit`): registro de cada creación, actualización, eliminación, restauración y movimiento de stock rechazado, con actor, entidad y cambios (antes/después); se puede filtrar por entidad y acción. Las acciones hechas desde el panel quedan atribuidas al usuario conectado y las de la API a `api`.
+6. **Traducciones** (`/admin/translations`): entidades activas sin nombre en inglés, con edición en línea y opción de ver solo las faltantes.
+7. El panel está disponible en español e inglés y muestra una insignia **En vivo** cuando la conexión de eventos está activa (cambia a **Desconectado** si se pierde).
+
+## Tiempo real
+
+Los cambios llegan a los clientes por Server-Sent Events. Demostración con dos terminales:
+
+```bash
+# Terminal 1: escucha todos los cambios (o /api/v1/es/eventos)
+curl -N -H 'Accept: text/event-stream' http://localhost:8080/api/v1/en/events
+
+# Solo una franquicia
+curl -N -H 'Accept: text/event-stream' http://localhost:8080/api/v1/en/franchises/$FID/events
+```
+
+```bash
+# Terminal 2: cambia el stock
+curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/movimientos \
+  -H 'Content-Type: application/json' -d '{"delta":-1}'
+```
+
+En la terminal 1 aparece un evento como:
+
+```text
+id:7c9e6679-7425-40de-944b-e07fc1f90ae7
+event:UPDATE
+data:{"eventId":"7c9e6679-...","action":"UPDATE","entityType":"Product","entityId":"...","stock":19,"name":"Classic Burger","es_name":"Hamburguesa Clásica","en_name":"Classic Burger", ...}
+```
+
+Cada 15 segundos llega además un comentario `heartbeat` que mantiene viva la conexión. También puedes abrir el panel `/admin` en **dos pestañas** de la misma franquicia: al cambiar el stock en una, la otra se actualiza sin recargar y la insignia **En vivo** permanece activa.
+
+## Monitoreo y datos
+
+### MongoDB
+
+**Mongo Express** (interfaz web): http://localhost:8081, usuario `admin` / clave `admin12345` (`MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD`). Elige la base `franchises` y explora las colecciones `franchises`, `branches`, `products` y `audit_logs`.
+
+**mongosh** dentro del contenedor:
+
+```bash
+docker compose exec mongo mongosh franchises
+```
+
+Consultas útiles (los nombres se guardan como `es_name` / `en_name`):
+
+```javascript
+// Franquicias activas vs. eliminadas (borrado lógico)
+db.franchises.find({ deletedAt: null })
+db.franchises.find({ deletedAt: { $ne: null } })
+db.products.countDocuments({ deletedAt: null })
+db.products.countDocuments({ deletedAt: { $ne: null } })
+
+// Días que faltan para la purga automática (retención por defecto: 30 días)
+db.products.aggregate([
+  { $match: { deletedAt: { $ne: null } } },
+  { $project: {
+      es_name: 1,
+      deletedAt: 1,
+      purgeAt: { $dateAdd: { startDate: "$deletedAt", unit: "day", amount: 30 } },
+      daysLeft: { $dateDiff: {
+        startDate: "$$NOW",
+        endDate: { $dateAdd: { startDate: "$deletedAt", unit: "day", amount: 30 } },
+        unit: "day" } } } }
+])
+
+// Últimos 10 movimientos de la bitácora
+db.audit_logs.find().sort({ timestamp: -1 }).limit(10)
+db.audit_logs.find({ action: "STOCK_REJECTED" }).sort({ timestamp: -1 }).limit(5)
+
+// Índices: el TTL aparece como expireAfterSeconds (30 días = 2592000)
+db.products.getIndexes()
+```
+
+En `db.products.getIndexes()` verás el índice `deletedAt_ttl` con `expireAfterSeconds: 2592000`. Si cambias `SOFT_DELETE_RETENTION`, el valor se actualiza al reiniciar la aplicación. Ajusta el `30` de la agregación si cambias la retención.
+
+**MongoDB Compass** (aplicación de escritorio): conéctate con `mongodb://localhost:27017/franchises` (o el `MONGO_PORT` que haya impreso el script).
+
+### Redis
+
+Redis solo se usa como caché y como canal de eventos; MongoDB es la fuente de verdad.
+
+**RedisInsight**: http://localhost:5540. En el primer arranque pide aceptar los términos de uso (EULA); acéptalos y continúa. La base `franchises-redis` se registra sola; si no aparece, agrégala manualmente con host `redis` y puerto `6379` (dentro de la red de Docker, no `localhost`).
+
+**redis-cli** dentro del contenedor:
+
+```bash
+docker compose exec redis redis-cli
+```
+
+```text
+KEYS franchises:*                       # franchises:detail:<id> y franchises:top-stock:<id>
+TTL franchises:detail:<franchiseId>     # segundos restantes (10 min por defecto)
+GET franchises:detail:<franchiseId>     # JSON cacheado
+MONITOR                                 # comandos en vivo (Ctrl+C para salir)
+SUBSCRIBE franchises:events             # eventos de cambio en tiempo real
+INFO stats                              # keyspace_hits y keyspace_misses
+```
+
+Para ver los eventos en vivo, deja `SUBSCRIBE franchises:events` en una terminal y modifica el stock desde otra.
+
+### Métricas de la aplicación
+
+```bash
+curl -s http://localhost:8080/actuator/health
+curl -s 'http://localhost:8080/actuator/metrics/franchises.cache.requests?tag=result:hit'
+curl -s 'http://localhost:8080/actuator/metrics/franchises.cache.requests?tag=result:miss'
+curl -s http://localhost:8080/actuator/metrics/franchises.cache.evictions
+```
+
+Las métricas de peticiones se pueden filtrar también por `cache:detail` o `cache:top-stock`. Si Redis no está disponible, `/actuator/health` **permanece `UP`**: Redis aparece como detalle con modo `fallback-mongodb`, las lecturas se sirven desde MongoDB y la aplicación evita Redis durante `app.cache.retry-after` (30 s por defecto) antes de reintentar.
+
+### Cómo ver el comportamiento de la caché, paso a paso
+
+1. Obtén un `FID` (ver [primeros pasos](#primeros-pasos-con-curl)) y verifica que no hay claves: `docker compose exec redis redis-cli KEYS 'franchises:*'` → vacío.
+2. Primera lectura: `curl -s $API/es/franquicias/$FID > /dev/null`. Es un **miss**: se lee de MongoDB y se guarda en Redis. `KEYS franchises:*` ahora muestra `franchises:detail:<FID>`, y `TTL` cuenta hacia atrás desde 600.
+3. Segunda lectura (mismo comando): es un **hit**. Comprueba `.../metrics/franchises.cache.requests?tag=result:hit` (sube en 1) y `INFO stats` (`keyspace_hits`).
+4. Haz lo mismo con `.../productos-mayor-stock` para ver `franchises:top-stock:<FID>`.
+5. Modifica algo, por ejemplo `PATCH` al nombre o un movimiento de stock: se produce una **evicción** (`franchises.cache.evictions` sube) y las claves de esa franquicia **desaparecen** (`KEYS franchises:*`).
+6. La siguiente lectura vuelve a ser un miss y recarga la clave desde MongoDB.
+
+### Por qué MongoDB y no MySQL ni DynamoDB
+
+- Los datos son jerárquicos (franquicia → sucursal → producto) y encajan de forma natural en documentos, sin migraciones de esquema.
+- `findAndModify` permite aplicar el movimiento de stock de forma **atómica** sobre un documento, con la condición `stock >= cantidad` incluida.
+- Los **índices TTL** purgan el borrado lógico sin tareas programadas.
+- MongoDB Atlas tiene un nivel gratuito (M0) que se aprovisiona con Terraform.
+- MySQL implicaría un modelo relacional y migraciones sin una ventaja clara para este dominio; DynamoDB complicaría las consultas agregadas (top de stock) y el TTL flexible por colección.
+
+## Ejecución sin Docker
+
+Necesitas JDK 21, un MongoDB y un Redis locales (por ejemplo, levantados solo ellos con Docker):
+
+```bash
+docker compose up -d mongo redis
+./gradlew bootRun
+```
+
+Por defecto la aplicación usa `mongodb://localhost:27017/franchises` y Redis en `localhost:6379`. Variables disponibles (en `application.yml`):
+
+| Variable | Por defecto |
+|----------|-------------|
+| `MONGODB_URI` | `mongodb://localhost:27017/franchises` |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` |
+| `SERVER_PORT` | `8080` |
+| `SOFT_DELETE_RETENTION` | `30d` |
+| `CACHE_ENABLED` / `CACHE_TTL` | `true` / `10m` |
+| `EVENTS_REDIS_ENABLED` | `true` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` |
+
+Si no tienes Redis, la aplicación sigue funcionando: usa MongoDB para las lecturas (`CACHE_ENABLED=false` lo desactiva explícitamente) y publica los eventos solo en la propia instancia (`EVENTS_REDIS_ENABLED=false`).
+
+## Pruebas
+
+```bash
+./gradlew test
+```
+
+Las pruebas de integración levantan MongoDB y Redis con **Testcontainers**, así que necesitan Docker en ejecución; sin Docker se omiten y solo corren las unitarias y de capa web. El informe queda en `build/reports/tests/test/index.html`.
+
+## Solución de problemas
+
+| Síntoma | Causa y solución |
+|---------|------------------|
+| `El daemon de Docker no responde` | Abre Docker Desktop o inicia el servicio (`sudo systemctl start docker`) |
+| Un puerto está ocupado | El script elige el siguiente libre y lo avisa; revisa las URLs impresas. Para fijar uno, ponlo en `.env` |
+| `Falta Docker Compose v2` | Actualiza Docker Desktop o instala el plugin `docker-compose-plugin` |
+| La construcción falla por límite de descargas (*rate limit*) de Docker Hub | Inicia sesión con `docker login` y reintenta |
+| Apple Silicon (arm64) | Las imágenes `mongo`, `redis` y `eclipse-temurin` tienen versión arm64 y funcionan sin cambios. Solo al construir para AWS App Runner se necesita `--platform linux/amd64` (ya incluido en `infra/deploy-aws.sh`) |
+| `/actuator/health` responde **503** | MongoDB no está disponible o no responde. Revisa `docker compose ps` y `docker compose logs mongo`. Si solo Redis falla, el estado sigue siendo `UP` |
+| La aplicación no está lista tras 240 s | Revisa los logs que imprime el script o `docker compose logs app`; en máquinas lentas aumenta `HEALTH_TIMEOUT` |
+| RedisInsight muestra la pantalla de términos | Es normal la primera vez: acepta la EULA en el navegador |
+| RedisInsight no muestra la base | Agrégala con host `redis`, puerto `6379` |
+| `ADMIN_PASSWORD` cambiada pero el panel rechaza la clave | Reinicia con `./stop.sh && ./start.sh`; las variables se leen al arrancar el contenedor |
+| Quiero empezar de cero | `./stop.sh --purge` y luego `./start.sh` |
+
+## Despliegue en la nube
+
+La infraestructura está definida con Terraform en [`infra/terraform`](infra/terraform): un clúster **MongoDB Atlas M0** (gratuito) y un servicio **AWS App Runner** con imagen en ECR. El script `infra/deploy-aws.sh` encadena los pasos (Atlas, ECR, imagen `linux/amd64` y App Runner). Requiere credenciales propias de Atlas y AWS; el despliegue no está automatizado por CI/CD. Costos, prerrequisitos, variables y cómo destruir los recursos están en [infra/terraform/README.md](infra/terraform/README.md).
