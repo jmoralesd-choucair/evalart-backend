@@ -4,6 +4,12 @@ spring:
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/franchises}
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 1s
+
   messages:
     basename: messages
     encoding: UTF-8
@@ -15,12 +21,15 @@ server:
 app:
   soft-delete:
     retention: ${SOFT_DELETE_RETENTION:30d}
+  cache:
+    enabled: ${CACHE_ENABLED:true}
+    ttl: ${CACHE_TTL:10m}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
 
 springdoc:
   swagger-ui:
