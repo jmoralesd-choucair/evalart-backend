@@ -10,7 +10,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.index.IndexInfo;
@@ -147,7 +146,7 @@ class ApiFlowIntegrationTest extends MongoIntegrationTest {
 
         JsonNode list = get(EN);
         assertThat(list).hasSize(2);
-        assertThat(list.get(0).get("name").asText()).isEqualTo("Con traduccion".equals(list.get(0).get("es_name").asText()) ? "With translation" : "x");
+        assertThat(list.get(0).get("name").asText()).isEqualTo("With translation");
         assertThat(list.get(1).get("name").asText()).isEqualTo("Sin traduccion");
 
         StepVerifier.create(translationAudit.countMissing())
@@ -251,6 +250,5 @@ class ApiFlowIntegrationTest extends MongoIntegrationTest {
     void unknownRoutesMixingLanguagesAreNotFound() {
         client.get().uri("/api/v1/es/franchises").exchange().expectStatus().isNotFound();
         client.get().uri("/api/v1/en/franquicias").exchange().expectStatus().isNotFound();
-        assertThat(Map.of()).isEmpty();
     }
 }
