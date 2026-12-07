@@ -4,6 +4,9 @@ image_tag  = "latest"
 
 admin_username = "admin"
 
+# The panel asks for a login by default in this public deployment; the application itself is open unless told otherwise.
+# admin_auth_enabled = true
+
 # Secrets: export them instead of writing them here.
 #   export TF_VAR_mongodb_uri="$(terraform -chdir=../atlas output -raw mongodb_uri)"
 #   export TF_VAR_admin_password="<at least 12 characters>"

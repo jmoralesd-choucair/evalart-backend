@@ -63,9 +63,9 @@ Los valores corresponden a los puertos por defecto; el script imprime los reales
 | API en español | http://localhost:8080/api/v1/es/franquicias | pública |
 | API en inglés | http://localhost:8080/api/v1/en/franchises | pública |
 | Swagger UI | http://localhost:8080/swagger-ui.html | pública |
-| Panel de administración | http://localhost:8080/admin | `admin` / `admin12345` |
+| Panel de administración | http://localhost:8080/admin | acceso abierto (con `ADMIN_AUTH_ENABLED=true`: `admin` / `admin12345`) |
 | Actuator | http://localhost:8080/actuator/health · `/actuator/metrics` | pública |
-| Mongo Express | http://localhost:8081 | `admin` / `admin12345` |
+| Mongo Express | http://localhost:8081 | acceso abierto (con `MONGO_EXPRESS_BASICAUTH=true`: `admin` / `admin12345`) |
 | RedisInsight | http://localhost:5540 | sin login |
 | MongoDB (Compass) | `mongodb://localhost:27017/franchises` | sin autenticación |
 | Redis (`redis-cli`) | `localhost:6379` | sin autenticación |
@@ -79,12 +79,14 @@ Variables que puedes sobrescribir (en `.env` o en el entorno antes de ejecutar e
 | `REDIS_PORT` | `6379` | Puerto de Redis en el host |
 | `MONGO_EXPRESS_PORT` | `8081` | Puerto de Mongo Express |
 | `REDISINSIGHT_PORT` | `5540` | Puerto de RedisInsight |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` | Acceso al panel `/admin` |
-| `MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD` | `admin` / `admin12345` | Acceso a Mongo Express |
+| `ADMIN_AUTH_ENABLED` | `false` | `true` exige inicio de sesión en el panel `/admin`; `false` lo deja abierto |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` | Credenciales del panel (solo con `ADMIN_AUTH_ENABLED=true`) |
+| `MONGO_EXPRESS_BASICAUTH` | `false` | `true` exige usuario y clave en Mongo Express |
+| `MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD` | `admin` / `admin12345` | Credenciales de Mongo Express (solo con `MONGO_EXPRESS_BASICAUTH=true`) |
 | `SOFT_DELETE_RETENTION` | `30d` | Días antes de la purga automática (TTL) |
 | `JAVA_OPTS` | vacío | Opciones adicionales de la JVM |
 
-> Cambia las credenciales por defecto si expones el stack fuera de tu máquina.
+> **Seguridad**: por defecto el panel y Mongo Express están abiertos para facilitar la evaluación local; cualquiera que alcance esos puertos puede modificar datos. Si expones el stack fuera de tu máquina, activa `ADMIN_AUTH_ENABLED=true` y `MONGO_EXPRESS_BASICAUTH=true` y cambia las credenciales. El despliegue de Terraform en AWS App Runner activa el login por defecto. La protección CSRF de los formularios del panel está siempre activa y la API es pública y no usa CSRF.
 
 ## Primeros pasos con curl
 
@@ -198,11 +200,11 @@ Cada operación documenta parámetros, ejemplos y valores por defecto (por ejemp
 
 ## Panel de administración
 
-1. Entra a http://localhost:8080/admin e inicia sesión con `admin` / `admin12345` (o los valores de `ADMIN_USERNAME` y `ADMIN_PASSWORD`).
+1. Entra a http://localhost:8080/admin: el panel está **abierto** (sin login) y la cabecera muestra la insignia **Acceso abierto**. Con `ADMIN_AUTH_ENABLED=true` se pide inicio de sesión con `admin` / `admin12345` (o los valores de `ADMIN_USERNAME` y `ADMIN_PASSWORD`) y la cabecera muestra el usuario y **Salir**.
 2. **Panel**: contadores de franquicias, sucursales y productos activos, elementos en papelera, traducciones faltantes y actividad reciente.
 3. **Franquicias, sucursales y productos**: listado con búsqueda y paginación; crear, editar, ver detalle y eliminar. Antes de eliminar se muestra el impacto en cascada. En los productos puedes fijar el stock o aplicar un movimiento relativo.
 4. **Papelera** (`/admin/trash`): elementos eliminados con su ubicación, la fecha de eliminación y los **días restantes** antes de la purga; permite restaurarlos.
-5. **Bitácora** (`/admin/audit`): registro de cada creación, actualización, eliminación, restauración y movimiento de stock rechazado, con actor, entidad y cambios (antes/después); se puede filtrar por entidad y acción. Las acciones hechas desde el panel quedan atribuidas al usuario conectado y las de la API a `api`.
+5. **Bitácora** (`/admin/audit`): registro de cada creación, actualización, eliminación, restauración y movimiento de stock rechazado, con actor, entidad y cambios (antes/después); se puede filtrar por entidad y acción. Las acciones hechas desde el panel quedan atribuidas al usuario conectado, a `panel` si el acceso es abierto y a `api` las de la API.
 6. **Traducciones** (`/admin/translations`): entidades activas sin nombre en inglés, con edición en línea y opción de ver solo las faltantes.
 7. El panel está disponible en español e inglés y muestra una insignia **En vivo** cuando la conexión de eventos está activa (cambia a **Desconectado** si se pierde).
 
@@ -350,6 +352,7 @@ Por defecto la aplicación usa `mongodb://localhost:27017/franchises` y Redis en
 | `SOFT_DELETE_RETENTION` | `30d` |
 | `CACHE_ENABLED` / `CACHE_TTL` | `true` / `10m` |
 | `EVENTS_REDIS_ENABLED` | `true` |
+| `ADMIN_AUTH_ENABLED` | `false` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` |
 
 Si no tienes Redis, la aplicación sigue funcionando: usa MongoDB para las lecturas (`CACHE_ENABLED=false` lo desactiva explícitamente) y publica los eventos solo en la propia instancia (`EVENTS_REDIS_ENABLED=false`).
@@ -375,7 +378,7 @@ Las pruebas de integración levantan MongoDB y Redis con **Testcontainers**, as�
 | La aplicación no está lista tras 240 s | Revisa los logs que imprime el script o `docker compose logs app`; en máquinas lentas aumenta `HEALTH_TIMEOUT` |
 | RedisInsight muestra la pantalla de términos | Es normal la primera vez: acepta la EULA en el navegador |
 | RedisInsight no muestra la base | Agrégala con host `redis`, puerto `6379` |
-| `ADMIN_PASSWORD` cambiada pero el panel rechaza la clave | Reinicia con `./stop.sh && ./start.sh`; las variables se leen al arrancar el contenedor |
+| `ADMIN_PASSWORD` cambiada pero el panel rechaza la clave | Solo aplica con `ADMIN_AUTH_ENABLED=true`. Reinicia con `./stop.sh && ./start.sh`; las variables se leen al arrancar el contenedor |
 | Quiero empezar de cero | `./stop.sh --purge` y luego `./start.sh` |
 
 ## Despliegue en la nube

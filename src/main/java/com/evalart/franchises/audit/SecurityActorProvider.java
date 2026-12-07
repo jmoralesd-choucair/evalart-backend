@@ -18,7 +18,8 @@ public class SecurityActorProvider implements ActorProvider {
                 .map(SecurityContext::getAuthentication)
                 .filter(SecurityActorProvider::isUser)
                 .map(Authentication::getName)
-                .defaultIfEmpty(ApiActorProvider.ACTOR);
+                .switchIfEmpty(Mono.deferContextual(context ->
+                        Mono.just(context.getOrDefault(ActorChannel.CONTEXT_KEY, ActorChannel.API).actor())));
     }
 
     private static boolean isUser(Authentication authentication) {

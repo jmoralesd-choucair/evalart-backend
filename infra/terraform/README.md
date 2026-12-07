@@ -54,6 +54,8 @@ terraform init
 terraform apply -target=aws_ecr_repository.this
 ```
 
+> **Panel de admin**: la aplicación arranca con el panel abierto (sin login), pero este despliegue es público en internet, así que la variable `admin_auth_enabled` vale `true` por defecto y pasa `ADMIN_AUTH_ENABLED=true` a App Runner: el panel exige `admin_username` / `admin_password`. Ponla en `false` solo si aceptas que cualquiera pueda modificar datos desde `/admin`.
+
 ## 3. Construir y subir la imagen
 
 Desde la raíz del repo (requiere el `Dockerfile`):

@@ -4,6 +4,21 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.1.0] - Panel de administración de acceso abierto
+
+Rama: `feat/1.1.0/admin-open-access`
+
+### Added
+- `app.admin.auth-enabled` (`ADMIN_AUTH_ENABLED`, por defecto `false`): el panel se sirve sin login y la cabecera muestra la insignia "Acceso abierto / Open access". Con `true` se conserva el login con `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+- Actor de auditoría por canal: el usuario autenticado, `panel` para peticiones anónimas al panel y `api` para la API (`ActorChannelFilter` escribe el canal en el contexto de Reactor).
+- `MONGO_EXPRESS_BASICAUTH` (por defecto `false`) para activar la autenticación básica de Mongo Express.
+- Terraform `aws-app-runner`: variable `admin_auth_enabled` (por defecto `true`, porque el despliegue es público).
+
+### Changed
+- `/admin/login` redirige a `/admin` mientras la autenticación está desactivada.
+- `start.sh` y `start.ps1` muestran "acceso abierto" o las credenciales según corresponda.
+- La protección CSRF de los formularios del panel se mantiene activa en ambos modos.
+
 ## [1.0.0] - Documentación
 
 Rama: `doc/1.0.0/readme-gettingstarted`

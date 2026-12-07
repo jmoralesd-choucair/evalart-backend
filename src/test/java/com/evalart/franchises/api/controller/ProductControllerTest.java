@@ -3,6 +3,7 @@ package com.evalart.franchises.api.controller;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.evalart.franchises.config.AdminProperties;
 import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.i18n.TranslatedName;
 import com.evalart.franchises.service.ProductService;
@@ -10,6 +11,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webflux.test.autoconfigure.WebFluxTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -19,6 +21,7 @@ import reactor.core.publisher.Mono;
 
 @WebFluxTest(ProductController.class)
 @Import(MessageSourceAutoConfiguration.class)
+@EnableConfigurationProperties(AdminProperties.class)
 class ProductControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");

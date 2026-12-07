@@ -1,5 +1,6 @@
 package com.evalart.franchises.admin.web;
 
+import com.evalart.franchises.config.AdminProperties;
 import com.evalart.franchises.i18n.Language;
 import com.evalart.franchises.i18n.RequestLanguage;
 import java.security.Principal;
@@ -12,6 +13,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @ControllerAdvice(basePackageClasses = PanelModelAdvice.class)
 class PanelModelAdvice {
+
+    private final AdminProperties admin;
+
+    PanelModelAdvice(AdminProperties admin) {
+        this.admin = admin;
+    }
+
+    @ModelAttribute("authEnabled")
+    boolean authEnabled() {
+        return admin.authEnabled();
+    }
 
     @ModelAttribute("language")
     Language language(ServerWebExchange exchange) {
