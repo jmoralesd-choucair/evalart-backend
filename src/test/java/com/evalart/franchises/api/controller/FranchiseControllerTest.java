@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
 import com.evalart.franchises.domain.model.Branch;
@@ -222,5 +223,25 @@ class FranchiseControllerTest {
                 .expectBody()
                 .jsonPath("$[0].branchName").isEqualTo("Sucursal Centro")
                 .jsonPath("$[0].productName").isEqualTo("Hamburguesa Clásica");
+    }
+
+    @Test
+    void concurrentModificationIsReportedAsLocalizedConflict() {
+        when(franchiseService.rename(eq("f1"), any()))
+                .thenReturn(Mono.error(new OptimisticLockingFailureException("version mismatch")));
+
+        client.patch().uri("/api/v1/es/franquicias/f1").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"es_name\":\"Nuevo\"}")
+                .exchange()
+                .expectStatus().isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.detail").isEqualTo("El recurso fue modificado por otro usuario; vuelve a consultarlo e inténtalo de nuevo.");
+
+        client.patch().uri("/api/v1/en/franchises/f1").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"es_name\":\"Nuevo\"}")
+                .exchange()
+                .expectStatus().isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.detail").isEqualTo("The resource was modified by another user; reload it and try again.");
     }
 }

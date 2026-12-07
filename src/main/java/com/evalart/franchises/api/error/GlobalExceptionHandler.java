@@ -9,6 +9,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -37,6 +38,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DomainException.class)
     public ProblemDetail handleConflict(DomainException exception, ServerWebExchange exchange) {
         return domainProblem(HttpStatus.CONFLICT, "problem.conflict", exception, exchange);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException exception, ServerWebExchange exchange) {
+        Locale locale = localeOf(exchange);
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, "problem.conflict", locale);
+        problem.setDetail(messages.getMessage("error.concurrent-modification", null, locale));
+        return problem;
     }
 
     @ExceptionHandler(WebExchangeBindException.class)

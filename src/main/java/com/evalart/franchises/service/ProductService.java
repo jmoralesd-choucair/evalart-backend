@@ -13,7 +13,6 @@ import com.evalart.franchises.domain.repository.ProductRepository;
 import com.evalart.franchises.domain.repository.ProductStockStore;
 import com.evalart.franchises.i18n.TranslatedName;
 import java.time.Clock;
-import java.util.Map;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
