@@ -26,7 +26,7 @@ ECR_URL="$(terraform -chdir="$APPRUNNER" output -raw ecr_repository_url)"
 
 echo "==> 3/4 Imagen: build y push a $ECR_URL:$IMAGE_TAG"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${ECR_URL%%/*}"
-docker build -t "$ECR_URL:$IMAGE_TAG" "$ROOT"
+docker build --platform linux/amd64 -t "$ECR_URL:$IMAGE_TAG" "$ROOT"
 docker push "$ECR_URL:$IMAGE_TAG"
 
 echo "==> 4/4 App Runner: desplegando servicio"
