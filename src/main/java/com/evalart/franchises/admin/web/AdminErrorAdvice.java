@@ -3,6 +3,7 @@ package com.evalart.franchises.admin.web;
 import com.evalart.franchises.domain.exception.DomainException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
 import java.net.URI;
+import org.springframework.context.MessageSource;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -21,8 +22,10 @@ class AdminErrorAdvice {
 
     private final FlashMessages flash;
 
-    AdminErrorAdvice(FlashMessages flash) {
-        this.flash = flash;
+    // Built from the MessageSource instead of injected: @WebFluxTest slices of the REST controllers load every
+    // ControllerAdvice but no plain components, so a FlashMessages bean dependency would break them.
+    AdminErrorAdvice(MessageSource messages) {
+        this.flash = new FlashMessages(messages);
     }
 
     @ExceptionHandler(DomainException.class)
