@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.evalart"
-version = "0.5.1"
+version = "1.0.0"
 
 java {
     toolchain {
