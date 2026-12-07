@@ -57,8 +57,8 @@ public class FranchiseCache {
                 .timeout(properties.commandTimeout())
                 .doOnSuccess(removed -> meters.counter(EVICTIONS_METER).increment())
                 .onErrorResume(error -> {
-                    log.warn("Cache eviction failed for franchise {}; entries expire after {}",
-                            franchiseId, properties.ttl(), error);
+                    log.warn("Cache eviction failed for franchise {}; entries expire after {}: {}",
+                            franchiseId, properties.ttl(), error.toString());
                     return Mono.empty();
                 })
                 .then();
@@ -81,7 +81,7 @@ public class FranchiseCache {
                 .timeout(properties.commandTimeout())
                 .map(raw -> json.readValue(raw, type))
                 .onErrorResume(error -> {
-                    log.warn("Cache read failed for {}; falling back to MongoDB", key, error);
+                    log.warn("Cache read failed for {}; falling back to MongoDB: {}", key, error.toString());
                     return Mono.empty();
                 });
     }
@@ -91,7 +91,7 @@ public class FranchiseCache {
                 .flatMap(raw -> redis.opsForValue().set(key, raw, properties.ttl()))
                 .timeout(properties.commandTimeout())
                 .onErrorResume(error -> {
-                    log.warn("Cache write failed for {}", key, error);
+                    log.warn("Cache write failed for {}: {}", key, error.toString());
                     return Mono.empty();
                 })
                 .then();

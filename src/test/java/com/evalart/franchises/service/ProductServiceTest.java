@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import com.evalart.franchises.audit.AuditAction;
 import com.evalart.franchises.audit.AuditLogService;
 import com.evalart.franchises.cache.FranchiseCache;
+import com.evalart.franchises.event.ChangeEventPublisher;
+import com.evalart.franchises.event.EntityChangedEvent;
 import com.evalart.franchises.domain.exception.DuplicateNameException;
 import com.evalart.franchises.domain.exception.InsufficientStockException;
 import com.evalart.franchises.domain.exception.ResourceNotFoundException;
@@ -25,6 +27,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -43,12 +47,15 @@ class ProductServiceTest {
     @Mock ProductStockStore stockStore;
     @Mock AuditLogService audit;
     @Mock FranchiseCache cache;
+    @Mock ChangeEventPublisher events;
 
     ProductService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProductService(branchService, franchiseService, products, stockStore, audit, cache, CLOCK);
+        service = new ProductService(branchService, franchiseService, products, stockStore, audit, cache, events, CLOCK);
+        when(events.publish(any())).thenReturn(Mono.empty());
+        when(events.publishAll(any())).thenReturn(Mono.empty());
         when(cache.evict(any())).thenReturn(Mono.empty());
         when(cache.topStock(anyString(), any())).thenAnswer(call -> call.getArgument(1));
         when(branchService.findActiveById("f1", "b1")).thenReturn(Mono.just(branch("b1", "f1", "Centro")));
@@ -166,6 +173,7 @@ class ProductServiceTest {
 
         verify(audit).record(eq(AuditAction.STOCK_REJECTED), eq("Product"), any(), any(), any());
         verify(cache, never()).evict(anyString());
+        verify(events, never()).publish(any());
     }
 
     @Test
@@ -185,5 +193,40 @@ class ProductServiceTest {
         StepVerifier.create(service.updateStock("f1", "b1", "p1", 9, 7L))
                 .expectError(StockConflictException.class)
                 .verify();
+    }
+
+    @Test
+    void stockMovementPublishesTheNewStockOnlyAfterTheCacheWasEvicted() {
+        when(stockStore.applyDelta("f1", "b1", "p1", -20, NOW)).thenReturn(Mono.just(product("p1", "b1", "Burger", 80)));
+
+        StepVerifier.create(service.moveStock("f1", "b1", "p1", -20)).expectNextCount(1).verifyComplete();
+
+        InOrder order = Mockito.inOrder(cache, events);
+        order.verify(cache).evict("f1");
+        ArgumentCaptor<EntityChangedEvent> event = ArgumentCaptor.forClass(EntityChangedEvent.class);
+        order.verify(events).publish(event.capture());
+        assertThat(event.getValue().action()).isEqualTo(AuditAction.UPDATE);
+        assertThat(event.getValue().entityType()).isEqualTo("Product");
+        assertThat(event.getValue().entityId()).isEqualTo("p1");
+        assertThat(event.getValue().franchiseId()).isEqualTo("f1");
+        assertThat(event.getValue().branchId()).isEqualTo("b1");
+        assertThat(event.getValue().stock()).isEqualTo(80);
+        assertThat(event.getValue().occurredAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void createDeleteAndRestorePublishTheirActions() {
+        when(products.findByIdAndBranchIdAndDeletedAtIsNull("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 5)));
+        when(branchService.findIncludingDeleted("f1", "b1")).thenReturn(Mono.just(branch("b1", "f1", "Centro")));
+        when(products.findByIdAndBranchId("p1", "b1")).thenReturn(Mono.just(product("p1", "b1", "Burger", 5).deletedAt(EARLIER)));
+
+        StepVerifier.create(service.create("f1", "b1", TranslatedName.of("Nueva", null), 1)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(service.delete("f1", "b1", "p1")).verifyComplete();
+        StepVerifier.create(service.restore("f1", "b1", "p1")).expectNextCount(1).verifyComplete();
+
+        ArgumentCaptor<EntityChangedEvent> event = ArgumentCaptor.forClass(EntityChangedEvent.class);
+        verify(events, Mockito.times(3)).publish(event.capture());
+        assertThat(event.getAllValues()).extracting(EntityChangedEvent::action)
+                .containsExactly(AuditAction.CREATE, AuditAction.DELETE, AuditAction.RESTORE);
     }
 }

@@ -32,7 +32,8 @@ public class OpenApiConfig {
                 .tags(List.of(
                         new Tag().name("Franchises").description("Franchise management"),
                         new Tag().name("Branches").description("Branch management"),
-                        new Tag().name("Products").description("Product and stock management")));
+                        new Tag().name("Products").description("Product and stock management"),
+                        new Tag().name("Events").description("Realtime change notifications over Server-Sent Events")));
     }
 
     @Bean

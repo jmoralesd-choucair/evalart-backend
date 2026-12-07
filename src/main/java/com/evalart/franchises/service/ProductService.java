@@ -12,6 +12,8 @@ import com.evalart.franchises.domain.model.Branch;
 import com.evalart.franchises.domain.model.Product;
 import com.evalart.franchises.domain.repository.ProductRepository;
 import com.evalart.franchises.domain.repository.ProductStockStore;
+import com.evalart.franchises.event.ChangeEventPublisher;
+import com.evalart.franchises.event.EntityChangedEvent;
 import com.evalart.franchises.i18n.TranslatedName;
 import java.time.Clock;
 import java.util.Comparator;
@@ -36,6 +38,7 @@ public class ProductService {
     private final ProductStockStore stockStore;
     private final AuditLogService audit;
     private final FranchiseCache cache;
+    private final ChangeEventPublisher events;
     private final Clock clock;
 
     public ProductService(
@@ -45,6 +48,7 @@ public class ProductService {
             ProductStockStore stockStore,
             AuditLogService audit,
             FranchiseCache cache,
+            ChangeEventPublisher events,
             Clock clock) {
         this.branchService = branchService;
         this.franchiseService = franchiseService;
@@ -52,6 +56,7 @@ public class ProductService {
         this.stockStore = stockStore;
         this.audit = audit;
         this.cache = cache;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -75,8 +80,7 @@ public class ProductService {
                     Map<String, Object> changes = NameRules.created(saved.names());
                     changes.put("stock", Map.of("from", 0, "to", saved.stock()));
                     return audit.record(AuditAction.CREATE, ENTITY_TYPE, saved.id(), saved.esName(), changes)
-                            .then(cache.evict(franchiseId))
-                            .thenReturn(saved);
+                            .then(afterChange(AuditAction.CREATE, saved));
                 });
     }
 
@@ -85,7 +89,7 @@ public class ProductService {
                 .then(Mono.defer(() -> products.save(current.renamed(names, clock.instant()))))
                 .flatMap(saved -> audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
                         NameRules.namesChange(current.names(), saved.names())).thenReturn(saved))
-                .flatMap(saved -> cache.evict(franchiseId).thenReturn(saved)));
+                .flatMap(saved -> afterChange(AuditAction.UPDATE, saved)));
     }
 
     public Mono<Product> updateStock(
@@ -131,7 +135,12 @@ public class ProductService {
     private Mono<Product> onStockChanged(int previousStock, Product saved) {
         return audit.record(AuditAction.UPDATE, ENTITY_TYPE, saved.id(), saved.esName(),
                         Map.of("stock", Map.of("from", previousStock, "to", saved.stock())))
-                .then(cache.evict(saved.franchiseId()))
+                .then(afterChange(AuditAction.UPDATE, saved));
+    }
+
+    private Mono<Product> afterChange(AuditAction action, Product saved) {
+        return cache.evict(saved.franchiseId())
+                .then(Mono.defer(() -> events.publish(EntityChangedEvent.of(action, saved, clock.instant()))))
                 .thenReturn(saved);
     }
 
@@ -141,9 +150,10 @@ public class ProductService {
                     var deletedAt = clock.instant();
                     return products.save(product.deletedAt(deletedAt))
                             .flatMap(saved -> audit.record(AuditAction.DELETE, ENTITY_TYPE, saved.id(),
-                                    saved.esName(), NameRules.deletedAt(null, deletedAt.toString())))
-                            .then(cache.evict(franchiseId));
-                });
+                                    saved.esName(), NameRules.deletedAt(null, deletedAt.toString()))
+                                    .then(afterChange(AuditAction.DELETE, saved)));
+                })
+                .then();
     }
 
     public Mono<Product> restore(String franchiseId, String branchId, String productId) {
@@ -158,8 +168,7 @@ public class ProductService {
                         .then(products.save(product.restored(clock.instant())))
                         .flatMap(saved -> audit.record(AuditAction.RESTORE, ENTITY_TYPE, saved.id(), saved.esName(),
                                 NameRules.deletedAt(product.deletedAt().toString(), null))
-                                .then(cache.evict(franchiseId))
-                                .thenReturn(saved)));
+                                .then(afterChange(AuditAction.RESTORE, saved))));
     }
 
     public Flux<TopStockProduct> findTopStockPerBranch(String franchiseId) {
