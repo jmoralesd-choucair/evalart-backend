@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.1] - Guía visual paso a paso
+
+Rama: `doc/1.2.1/readme-visual-guide`
+
+### Added
+- Sección «Guía visual paso a paso» en el README con capturas reales (`docs/images/`) de cada flujo: clonar, prerrequisitos, `.env`, `start.sh` (incluido el caso de puerto ocupado), Swagger UI, API con `curl`, concurrencia de stock, tiempo real (SSE), panel de administración (con y sin login), Mongo Express y `mongosh`, Redis y métricas (incluido el *fallback* sin Redis), pruebas, ejecución sin Docker, `stop.sh`, validación de Terraform y uso de `start.ps1` / `stop.ps1`.
+- Tabla de variables de `.env` y comandos de despliegue de Terraform listados como texto.
+
+### Notes
+- No se ejecutaron `terraform plan`/`apply`, el envío a ECR ni App Runner (requieren credenciales propias de Atlas y AWS), ni `start.ps1`/`stop.ps1` (sin PowerShell); el README lo indica y los documenta como texto. La pantalla de términos de RedisInsight no se aceptó: debe aceptarla cada usuario.
+
 ## [1.2.0] - Página «Base de datos» en el panel
 
 Rama: `feat/1.2.0/admin-database-view`
