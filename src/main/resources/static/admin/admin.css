@@ -84,7 +84,7 @@ h3 { font-size: 14px; margin: 18px 0 4px; }
 .flash-success { background: var(--success-bg); color: var(--success-text); border-color: #bfe3cc; }
 .flash-error { background: var(--error-bg); color: var(--error-text); border-color: #f1c4bc; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 10px 0 22px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 10px 0 22px; }
 .card {
     display: flex; flex-direction: column; gap: 4px;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -105,7 +105,7 @@ table.data th { text-align: left; font-size: 12px; text-transform: uppercase; le
 table.data td { padding: 9px 12px; border-bottom: 1px solid #edf0f3; vertical-align: top; }
 table.data tr:last-child td { border-bottom: 0; }
 table.data tbody tr:hover { background: #fafcfd; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .nowrap { white-space: nowrap; }
 .empty { text-align: center; color: var(--muted); padding: 22px; }
 td.actions { text-align: right; white-space: nowrap; }
@@ -191,6 +191,7 @@ pre.json {
     overflow-x: auto; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
 }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+h1 code { font-size: inherit; }
 td .badge-purge { white-space: nowrap; }
 
 @media (max-width: 860px) {
