@@ -34,7 +34,7 @@ API REST reactiva para gestionar **franquicias, sucursales y productos** (con co
 - **Borrado lógico** con cascada, restauración y purga automática a los 30 días mediante índices TTL de MongoDB.
 - **Caché Redis** (cache-aside) para el detalle de franquicia y el top de stock, con métricas Micrometer y *fallback* automático a MongoDB si Redis falla: la aplicación sigue respondiendo, `/actuator/health` permanece `UP` (Redis aparece como detalle con modo `fallback-mongodb`) y, tras un fallo, se omite Redis durante `app.cache.retry-after` (30 s por defecto) antes de reintentar.
 - **Tiempo real** con Server-Sent Events: cualquier cambio (sobre todo de stock) llega de inmediato a los clientes conectados, incluso con varias instancias (Redis Pub/Sub).
-- **Panel de administración** (`/admin`) con papelera, bitácora de auditoría, vista de traducciones faltantes e indicador "En vivo". Es de **acceso abierto por defecto** (*plug and play*); el login es opcional con `ADMIN_AUTH_ENABLED=true`.
+- **Panel de administración** (`/admin`) con papelera, bitácora de auditoría, vista de traducciones faltantes, página **Base de datos** (conteos, índices con TTL, visor de documentos de solo lectura y estado de la caché Redis con botón para vaciarla) e indicador "En vivo". Es de **acceso abierto por defecto** (*plug and play*); el login es opcional con `ADMIN_AUTH_ENABLED=true`.
 - **Swagger UI** con ejemplos y valores por defecto, en dos grupos (`es` y `en`).
 - Errores en formato **RFC 9457** (`application/problem+json`) localizados.
 - **Docker plug and play**: `./start.sh` o `.\start.ps1` levanta aplicación, MongoDB, Redis y herramientas de inspección.
@@ -330,7 +330,7 @@ Las pruebas de integración usan Testcontainers (MongoDB y Redis), por lo que **
 | Unitarias de servicio | `service`, `audit`, `i18n`, `cache`, `event` | Reglas de negocio con Mockito y `StepVerifier`, reloj fijo, unicidad por idioma, *fallback* de traducción, caché (acierto, fallo, evicción, Redis caído), flujo de eventos |
 | De capa web (`@WebFluxTest`) | `api.controller` | Ambos conjuntos de rutas, validación, códigos HTTP, errores localizados, `ETag`/`If-Match`, SSE |
 | De integración | `integration` | Flujos completos contra MongoDB real: AC2 a AC7, cascada y restauración, índices TTL, panel de administración y seguridad, escenarios de stock (incluida la carga concurrente), caché con Redis real y con Redis inaccesible, eventos en tiempo real con y sin Redis |
-| Panel | `admin.view` | Mapeo de bitácora y paginación |
+| Panel | `admin.view` | Mapeo de bitácora, paginación y formato de la página Base de datos |
 
 ## Inicio rápido
 
@@ -426,6 +426,7 @@ Commits con [Conventional Commits](https://www.conventionalcommits.org/) (`feat:
 | 0.5.1 | `fix/0.5.1/redis-optional-health` | Redis opcional en el health |
 | 1.0.0 | `doc/1.0.0/readme-gettingstarted` | Documentación |
 | 1.1.0 | `feat/1.1.0/admin-open-access` | Panel y Mongo Express abiertos por defecto, autenticación opcional |
+| 1.2.0 | `feat/1.2.0/admin-database-view` | Página «Base de datos» en el panel |
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 

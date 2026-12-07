@@ -7,5 +7,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record AdminProperties(
         @DefaultValue("admin") String username,
         @DefaultValue("admin12345") String password,
-        @DefaultValue("false") boolean authEnabled) {
+        @DefaultValue("false") boolean authEnabled,
+        @DefaultValue Tools tools) {
+
+    public record Tools(@DefaultValue("") String mongoExpressUrl, @DefaultValue("") String redisinsightUrl) {
+
+        public boolean any() {
+            return !mongoExpressUrl.isBlank() || !redisinsightUrl.isBlank();
+        }
+    }
 }

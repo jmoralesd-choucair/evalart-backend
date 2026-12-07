@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'database', ~{::main})}">
+<head><title th:text="#{admin.nav.database}">Base de datos</title></head>
+<body>
+<main>
+    <nav class="crumbs"><a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo; <span th:text="#{admin.nav.database}">Base de datos</span></nav>
+    <h1 th:text="#{admin.nav.database}">Base de datos</h1>
+
+    <section class="tools" th:if="${tools.any()}">
+        <h2 th:text="#{admin.db.tools}">Herramientas externas</h2>
+        <div class="cards">
+            <a class="card" th:if="${!tools.mongoExpressUrl().isBlank()}" th:href="${tools.mongoExpressUrl()}" target="_blank" rel="noopener">
+                <span class="card-title">Mongo Express</span>
+                <span class="card-label" th:text="#{admin.db.tools.mongo-express}">Explorador web de MongoDB</span>
+            </a>
+            <a class="card" th:if="${!tools.redisinsightUrl().isBlank()}" th:href="${tools.redisinsightUrl()}" target="_blank" rel="noopener">
+                <span class="card-title">RedisInsight</span>
+                <span class="card-label" th:text="#{admin.db.tools.redisinsight}">Explorador web de Redis</span>
+            </a>
+        </div>
+    </section>
+
+    <section>
+        <h2 th:text="#{admin.db.mongo}">MongoDB</h2>
+        <table class="data" id="mongo-collections">
+            <thead>
+            <tr>
+                <th th:text="#{admin.db.collection}">Colección</th>
+                <th class="num" th:text="#{admin.db.total}">Total</th>
+                <th class="num" th:text="#{admin.db.active}">Activos</th>
+                <th class="num" th:text="#{admin.db.trashed}">En papelera</th>
+                <th class="num" th:text="#{admin.db.data-size}">Datos</th>
+                <th class="num" th:text="#{admin.db.storage-size}">Almacenamiento</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="collection : ${collections}">
+                <td><a th:href="@{/admin/database/mongo/{name}(name=${collection.name()})}"><code th:text="${collection.name()}">franchises</code></a></td>
+                <td class="num" th:text="${collection.total()}">0</td>
+                <td class="num" th:text="${collection.softDeletable()} ? ${collection.active()} : '—'">0</td>
+                <td class="num" th:text="${collection.softDeletable()} ? ${collection.trashed()} : '—'">0</td>
+                <td class="num" th:text="${collection.dataSize() != null} ? ${@panelFormat.bytes(collection.dataSize())} : #{admin.db.na}">n/d</td>
+                <td class="num" th:text="${collection.storageSize() != null} ? ${@panelFormat.bytes(collection.storageSize())} : #{admin.db.na}">n/d</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h3 th:text="#{admin.db.indexes}">Índices</h3>
+        <table class="data" id="mongo-indexes">
+            <thead>
+            <tr>
+                <th th:text="#{admin.db.collection}">Colección</th>
+                <th th:text="#{admin.db.index.name}">Nombre</th>
+                <th th:text="#{admin.db.index.keys}">Claves</th>
+                <th th:text="#{admin.db.index.unique}">Único</th>
+                <th th:text="#{admin.db.index.ttl}">TTL</th>
+            </tr>
+            </thead>
+            <tbody th:each="collection : ${collections}">
+            <tr th:each="index : ${collection.indexes()}">
+                <td><code th:text="${collection.name()}">franchises</code></td>
+                <td><code th:text="${index.name()}">deletedAt_ttl</code></td>
+                <td class="muted" th:text="${index.keys()}">deletedAt: 1</td>
+                <td th:text="${index.unique()} ? #{admin.db.yes} : #{admin.db.no}">No</td>
+                <td>
+                    <span class="badge badge-purge" th:if="${index.ttl() != null}"
+                          th:text="#{'admin.db.ttl.' + ${index.ttl().unit()}(${index.ttl().amount()})}">30 días</span>
+                    <span th:if="${index.ttl() == null}" class="muted">—</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2 th:text="#{admin.db.redis}">Redis</h2>
+
+        <div class="banner banner-warn" role="status" th:if="${redis.state().name() == 'UNAVAILABLE'}" th:text="#{admin.db.redis.unavailable}">
+            Redis no disponible — sirviendo desde MongoDB
+        </div>
+        <div class="banner banner-warn" role="status" th:if="${redis.state().name() == 'DISABLED'}" th:text="#{admin.db.redis.disabled}">
+            Caché desactivada — sirviendo desde MongoDB
+        </div>
+        <p class="hint" th:if="${redis.usable()}" th:text="#{admin.db.redis.up}">Redis conectado.</p>
+
+        <div class="cards cards-compact">
+            <div class="card">
+                <span class="card-value" th:text="${redis.statistics().hits()}">0</span>
+                <span class="card-label" th:text="#{admin.db.hits}">Aciertos</span>
+            </div>
+            <div class="card">
+                <span class="card-value" th:text="${redis.statistics().misses()}">0</span>
+                <span class="card-label" th:text="#{admin.db.misses}">Fallos</span>
+            </div>
+            <div class="card">
+                <span class="card-value" th:text="${@panelFormat.percent(redis.statistics().hitRatio())}">0%</span>
+                <span class="card-label" th:text="#{admin.db.hit-ratio}">Tasa de aciertos</span>
+            </div>
+            <div class="card">
+                <span class="card-value" th:text="${redis.statistics().evictions()}">0</span>
+                <span class="card-label" th:text="#{admin.db.evictions}">Evicciones</span>
+            </div>
+        </div>
+
+        <div class="section-head">
+            <h3 th:text="#{admin.db.cache-keys(${redis.keys().size()})}">Claves en caché</h3>
+            <form th:action="@{/admin/database/redis/flush}" method="post" th:if="${redis.usable()}">
+                <button type="submit" class="button danger" th:text="#{admin.db.flush}">Vaciar caché</button>
+            </form>
+        </div>
+        <table class="data" id="redis-keys" th:if="${redis.usable()}">
+            <thead>
+            <tr>
+                <th th:text="#{admin.db.key}">Clave</th>
+                <th th:text="#{admin.db.key.type}">Tipo</th>
+                <th class="num" th:text="#{admin.db.key.ttl}">TTL restante</th>
+                <th class="num" th:text="#{admin.db.key.size}">Tamaño</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="key : ${redis.keys()}">
+                <td><a th:href="@{/admin/database/redis/key(name=${key.key()})}"><code th:text="${key.key()}">franchises:detail:1</code></a></td>
+                <td th:text="${key.type()}">string</td>
+                <td class="num" th:text="${key.ttl() != null} ? ${@panelFormat.remaining(key.ttl())} : '—'">9m 50s</td>
+                <td class="num" th:text="${key.sizeBytes() != null} ? ${@panelFormat.bytes(key.sizeBytes())} : '—'">1.2 KB</td>
+            </tr>
+            <tr th:if="${redis.keys().isEmpty()}"><td colspan="4" class="empty" th:text="#{admin.db.keys.empty}">No hay claves en caché</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

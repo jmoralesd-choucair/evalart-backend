@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(~{::title}, 'database', ~{::main})}">
+<head><title th:text="${entry.info().key()}">key</title></head>
+<body>
+<main>
+    <nav class="crumbs">
+        <a th:href="@{/admin}" th:text="#{admin.nav.dashboard}">Panel</a> &rsaquo;
+        <a th:href="@{/admin/database}" th:text="#{admin.nav.database}">Base de datos</a> &rsaquo;
+        <span th:text="#{admin.db.cache-key}">Clave de caché</span>
+    </nav>
+    <h1><code th:text="${entry.info().key()}">franchises:detail:1</code></h1>
+    <dl class="meta">
+        <dt th:text="#{admin.db.key.type}">Tipo</dt>
+        <dd th:text="${entry.info().type()}">string</dd>
+        <dt th:text="#{admin.db.key.ttl}">TTL restante</dt>
+        <dd th:text="${entry.info().ttl() != null} ? ${@panelFormat.remaining(entry.info().ttl())} : '—'">9m</dd>
+        <dt th:text="#{admin.db.key.size}">Tamaño</dt>
+        <dd th:text="${entry.info().sizeBytes() != null} ? ${@panelFormat.bytes(entry.info().sizeBytes())} : '—'">1 KB</dd>
+    </dl>
+    <pre class="json" th:if="${entry.value() != null}" th:text="${entry.value()}">{ }</pre>
+    <p class="empty" th:if="${entry.value() == null}" th:text="#{admin.db.key.no-value}">Sin valor legible</p>
+</main>
+</body>
+</html>

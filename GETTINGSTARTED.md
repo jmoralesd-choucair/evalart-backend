@@ -83,6 +83,7 @@ Variables que puedes sobrescribir (en `.env` o en el entorno antes de ejecutar e
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` | Credenciales del panel (solo con `ADMIN_AUTH_ENABLED=true`) |
 | `MONGO_EXPRESS_BASICAUTH` | `false` | `true` exige usuario y clave en Mongo Express |
 | `MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD` | `admin` / `admin12345` | Credenciales de Mongo Express (solo con `MONGO_EXPRESS_BASICAUTH=true`) |
+| `MONGO_EXPRESS_PUBLIC_URL` / `REDISINSIGHT_PUBLIC_URL` | `http://localhost:<puerto>` en Docker; vacío sin Docker | Enlaces de la tarjeta «Herramientas externas» de la página Base de datos (vacío la oculta) |
 | `SOFT_DELETE_RETENTION` | `30d` | Días antes de la purga automática (TTL) |
 | `JAVA_OPTS` | vacío | Opciones adicionales de la JVM |
 
@@ -206,6 +207,7 @@ Cada operación documenta parámetros, ejemplos y valores por defecto (por ejemp
 4. **Papelera** (`/admin/trash`): elementos eliminados con su ubicación, la fecha de eliminación y los **días restantes** antes de la purga; permite restaurarlos.
 5. **Bitácora** (`/admin/audit`): registro de cada creación, actualización, eliminación, restauración y movimiento de stock rechazado, con actor, entidad y cambios (antes/después); se puede filtrar por entidad y acción. Las acciones hechas desde el panel quedan atribuidas al usuario conectado, a `panel` si el acceso es abierto y a `api` las de la API.
 6. **Traducciones** (`/admin/translations`): entidades activas sin nombre en inglés, con edición en línea y opción de ver solo las faltantes.
+   **Base de datos** (`/admin/database`): conteos, índices, visor de documentos y estado de la caché Redis; ver [Monitoreo y datos](#monitoreo-y-datos).
 7. El panel está disponible en español e inglés y muestra una insignia **En vivo** cuando la conexión de eventos está activa (cambia a **Desconectado** si se pierde).
 
 ## Tiempo real
@@ -238,9 +240,21 @@ Cada 15 segundos llega además un comentario `heartbeat` que mantiene viva la co
 
 ## Monitoreo y datos
 
+### Página «Base de datos» del panel
+
+Lo más rápido es mirar desde el propio panel: http://localhost:8080/admin/database (menú lateral **Base de datos**; también hay una tarjeta en el **Panel** inicial). Es de solo lectura, excepto el botón de vaciar la caché.
+
+- **MongoDB**: por cada colección (`franchises`, `branches`, `products`, `audit_logs`), documentos totales, activos y en papelera, tamaño de los datos y del almacenamiento (`n/d` si el servidor no entrega `collStats`) y sus índices con el TTL legible (por ejemplo `deletedAt_ttl` → `30 días`).
+- **Visor de documentos** (clic en el nombre de una colección, `/admin/database/mongo/{coleccion}`): los últimos 20 documentos por `_id` descendente como JSON formateado, con filtro «Incluir eliminados / Solo activos / Solo eliminados» y búsqueda por `_id`. Solo se pueden ver esas cuatro colecciones.
+- **Redis**: estado (si Redis no responde o la caché está desactivada, verás «Redis no disponible — sirviendo desde MongoDB» y la API sigue funcionando desde MongoDB), contadores de aciertos, fallos, tasa de aciertos y evicciones, y las claves `franchises:*` (recorridas con `SCAN`, nunca `KEYS`) con tipo, TTL restante y tamaño; un clic muestra el JSON cacheado.
+- **Vaciar caché**: borra únicamente las claves `franchises:*`, muestra cuántas eliminó y deja una entrada `PURGE` de tipo `Cache` en la bitácora. Las lecturas siguientes se recargan desde MongoDB.
+- **Herramientas externas**: tarjetas con enlaces a Mongo Express y RedisInsight. Los enlaces salen de `MONGO_EXPRESS_PUBLIC_URL` y `REDISINSIGHT_PUBLIC_URL` (con Docker ya apuntan a los puertos que eligió `start.sh`); si están vacías, la tarjeta se oculta.
+
+Para ir más a fondo están Mongo Express y RedisInsight (interfaces web) y las herramientas de línea de comandos que siguen.
+
 ### MongoDB
 
-**Mongo Express** (interfaz web): http://localhost:8081, usuario `admin` / clave `admin12345` (`MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD`). Elige la base `franchises` y explora las colecciones `franchises`, `branches`, `products` y `audit_logs`.
+**Mongo Express** (interfaz web): http://localhost:8081, abierto por defecto (con `MONGO_EXPRESS_BASICAUTH=true` pide `MONGO_EXPRESS_USER` / `MONGO_EXPRESS_PASSWORD`, por defecto `admin` / `admin12345`). Elige la base `franchises` y explora las colecciones `franchises`, `branches`, `products` y `audit_logs`.
 
 **mongosh** dentro del contenedor:
 
@@ -354,6 +368,7 @@ Por defecto la aplicación usa `mongodb://localhost:27017/franchises` y Redis en
 | `EVENTS_REDIS_ENABLED` | `true` |
 | `ADMIN_AUTH_ENABLED` | `false` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `admin12345` |
+| `MONGO_EXPRESS_PUBLIC_URL` / `REDISINSIGHT_PUBLIC_URL` | vacío (oculta la tarjeta de herramientas) |
 
 Si no tienes Redis, la aplicación sigue funcionando: usa MongoDB para las lecturas (`CACHE_ENABLED=false` lo desactiva explícitamente) y publica los eventos solo en la propia instancia (`EVENTS_REDIS_ENABLED=false`).
 
