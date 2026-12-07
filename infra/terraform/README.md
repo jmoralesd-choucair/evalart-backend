@@ -7,12 +7,12 @@ Dos stacks independientes (estado local):
 | `atlas/` | Proyecto Atlas, clúster **M0** (gratis) en AWS, usuario `readWrite` sobre la base `franchises`, lista de acceso IP |
 | `aws-app-runner/` | Repositorio ECR, rol IAM de acceso a ECR, servicio **AWS App Runner** (puerto 8080, health `/actuator/health`) |
 
-> El estado es local (`terraform.tfstate`, ignorado por git). El estado de `aws-app-runner` contiene `MONGODB_URI` y `ADMIN_PASSWORD` en claro: no lo compartas ni lo subas. El backend remoto queda fuera de alcance.
+> El estado es local (`terraform.tfstate`, ignorado por git). El estado de `aws-app-runner` contiene `MONGODB_URI` y `ADMIN_PASSWORD` en claro: no se debe compartir ni subir al repositorio. El backend remoto queda fuera de alcance.
 
 ## Costos
 
 - Atlas M0: gratuito (un clúster M0 por proyecto, límite de uno por organización/proyecto según cuenta).
-- App Runner: **de pago** (instancia aprovisionada de memoria + CPU activa). Con 0,5 vCPU / 1 GB son unos pocos dólares al mes; ECR cobra almacenamiento mínimo. Ejecuta `terraform destroy` al terminar.
+- App Runner: **de pago** (instancia aprovisionada de memoria + CPU activa). Con 0,5 vCPU / 1 GB son unos pocos dólares al mes; ECR cobra almacenamiento mínimo. Conviene ejecutar `terraform destroy` al terminar.
 
 ## Prerrequisitos
 
@@ -29,13 +29,13 @@ export TF_VAR_atlas_private_key="..."
 
 ```bash
 cd infra/terraform/atlas
-cp terraform.tfvars.example terraform.tfvars   # completa atlas_org_id
+cp terraform.tfvars.example terraform.tfvars   # se completa atlas_org_id
 terraform init
 terraform plan
 terraform apply
 ```
 
-`ip_access_list` abre por defecto `0.0.0.0/0` (App Runner no tiene IP de salida fija). Es aceptable para una demo; para producción restringe el acceso o usa PrivateLink/VPC peering (requiere clúster de pago).
+`ip_access_list` abre por defecto `0.0.0.0/0` (App Runner no tiene IP de salida fija). Es aceptable para una demo; para producción se debe restringir el acceso o usar PrivateLink/VPC peering (requiere clúster de pago).
 
 La cadena de conexión queda en la salida sensible `mongodb_uri` (incluye la base `franchises`):
 
@@ -54,7 +54,7 @@ terraform init
 terraform apply -target=aws_ecr_repository.this
 ```
 
-> **Panel de admin**: la aplicación arranca con el panel abierto (sin login), pero este despliegue es público en internet, así que la variable `admin_auth_enabled` vale `true` por defecto y pasa `ADMIN_AUTH_ENABLED=true` a App Runner: el panel exige `admin_username` / `admin_password`. Ponla en `false` solo si aceptas que cualquiera pueda modificar datos desde `/admin`.
+> **Panel de admin**: la aplicación arranca con el panel abierto (sin login), pero este despliegue es público en internet, así que la variable `admin_auth_enabled` vale `true` por defecto y pasa `ADMIN_AUTH_ENABLED=true` a App Runner: el panel exige `admin_username` / `admin_password`. Solo debe ponerse en `false` si se acepta que cualquiera pueda modificar datos desde `/admin`.
 
 ## 3. Construir y subir la imagen
 
@@ -80,7 +80,7 @@ terraform apply
 terraform output service_url
 ```
 
-Los despliegues automáticos están desactivados: tras subir una imagen nueva, ejecuta `aws apprunner start-deployment --service-arn <arn>` o `terraform apply` con otro `image_tag`.
+Los despliegues automáticos están desactivados: tras subir una imagen nueva se ejecuta `aws apprunner start-deployment --service-arn <arn>` o `terraform apply` con otro `image_tag`.
 
 ## 5. Verificar
 

@@ -199,7 +199,7 @@ Tres colecciones con referencias (`franchises`, `branches`, `products`) más `au
 
 ## Referencia de la API
 
-Base: `/api/v1`. Reemplaza `{...}` por los identificadores reales. Documentación interactiva en `/swagger-ui.html` (selector de grupo `es` / `en`).
+Base: `/api/v1`. Los valores `{...}` se reemplazan por los identificadores reales. Documentación interactiva en `/swagger-ui.html` (selector de grupo `es` / `en`).
 
 | Método | Ruta en español | Ruta en inglés | Descripción |
 |--------|-----------------|----------------|-------------|
@@ -342,7 +342,7 @@ Requisitos: Docker (con Compose v2). Un solo comando:
 ./start.sh          # Linux / macOS (en Windows: .\start.ps1)
 ```
 
-Construye la imagen, levanta todos los servicios, espera a que la aplicación esté sana, imprime las URLs y abre Swagger. Detalle completo, credenciales, monitoreo de MongoDB y Redis y solución de problemas en [GETTINGSTARTED.md](GETTINGSTARTED.md).
+El script construye la imagen, levanta todos los servicios, espera a que la aplicación esté sana, imprime las URLs y abre Swagger. El detalle completo, credenciales, monitoreo de MongoDB y Redis y solución de problemas se encuentran en [GETTINGSTARTED.md](GETTINGSTARTED.md).
 
 | Servicio | URL por defecto |
 |----------|-----------------|
@@ -351,16 +351,16 @@ Construye la imagen, levanta todos los servicios, espera a que la aplicación es
 | Mongo Express | http://localhost:8081 |
 | RedisInsight | http://localhost:5540 |
 
-Si un puerto está ocupado, el script elige el siguiente libre y muestra las URLs reales al terminar. Recorrido completo con capturas en la [Guía visual paso a paso](#guía-visual-paso-a-paso).
+Si un puerto está ocupado, el script elige el siguiente libre y muestra las URLs reales al terminar. El recorrido completo con capturas está en la [Guía visual paso a paso](#guía-visual-paso-a-paso).
 
 ## Guía visual paso a paso
 
-Recorrido con capturas de **cada flujo y proceso**: desde clonar el repositorio hasta el despliegue. Todas las capturas de consola provienen de ejecuciones reales de los comandos que se muestran (salida sin editar) y las de navegador son capturas reales de la aplicación en ejecución; los identificadores, fechas y puertos cambiarán en tu máquina.
+Recorrido con capturas de **cada flujo y proceso**: desde clonar el repositorio hasta el despliegue. Todas las capturas de consola provienen de ejecuciones reales de los comandos que se muestran (salida sin editar) y las de navegador son capturas reales de la aplicación en ejecución; los identificadores, fechas y puertos cambian en cada máquina.
 
 > **Qué no se pudo ejecutar al preparar esta guía** (se documenta como texto, sin capturas de resultados):
 > - `terraform plan` / `apply` / `destroy`, el envío de la imagen a ECR y el despliegue en App Runner: requieren credenciales propias de MongoDB Atlas y AWS. Sí se ejecutaron `init -backend=false`, `validate` y `fmt -check`, y el mensaje de protección de `infra/deploy-aws.sh` sin credenciales.
 > - `start.ps1` / `stop.ps1`: no había PowerShell disponible; se documenta su uso como texto en el flujo 16.
-> - RedisInsight: solo se muestra la pantalla inicial de términos (EULA). Aceptarla es decisión de cada usuario y no se automatizó; tras aceptarla en tu navegador la base `franchises-redis` aparece registrada.
+> - RedisInsight: solo se muestra la pantalla inicial de términos (EULA). Aceptarla es decisión de cada usuario y no se automatizó; tras aceptarla en el navegador la base `franchises-redis` aparece registrada.
 > - El resto de comandos de consola de las guías (incluido `./gradlew bootRun` sin Docker y `./gradlew test`) sí se ejecutaron.
 
 Las variables `API`, `FID`, `BID` y `PID` de los ejemplos de `curl` se definen en los primeros pasos del flujo 6 y se reutilizan en la **misma terminal**.
@@ -368,7 +368,7 @@ Las variables `API`, `FID`, `BID` y `PID` de los ejemplos de `curl` se definen e
 <details open>
 <summary><strong>1. Inicializar: clonar el repositorio</strong></summary>
 
-**1.** Clona el repositorio.
+**1.** Se clona el repositorio.
 
 ```bash
 git clone https://github.com/sebasmd-projects/evalart-backend.git
@@ -376,7 +376,7 @@ git clone https://github.com/sebasmd-projects/evalart-backend.git
 
 ![Salida de git clone](docs/images/01-clonar-repositorio.png)
 
-**2.** Entra al directorio y revisa su contenido (Dockerfile, docker-compose.yml, scripts de arranque, infraestructura).
+**2.** Se entra al directorio y se revisa su contenido (Dockerfile, docker-compose.yml, scripts de arranque, infraestructura).
 
 ```bash
 cd evalart-backend
@@ -385,7 +385,7 @@ ls -la
 
 ![Contenido del repositorio con ls -la](docs/images/02-clonar-ls.png)
 
-**3.** Revisa las ramas y el historial. Las ramas siguen el patrón `tipo/x.y.z/titulo` (ver [Flujo de trabajo y versionado](#flujo-de-trabajo-y-versionado)); `develop` es la rama de integración.
+**3.** Se revisan las ramas y el historial. Las ramas siguen el patrón `tipo/x.y.z/titulo` (ver [Flujo de trabajo y versionado](#flujo-de-trabajo-y-versionado)); `develop` es la rama de integración.
 
 ```bash
 git branch -a
@@ -399,7 +399,7 @@ git log --oneline --graph -15
 <details open>
 <summary><strong>2. Prerrequisitos</strong></summary>
 
-**1.** Verifica Docker y Compose v2 (obligatorios). Java 21 solo hace falta para ejecutar sin Docker o lanzar las pruebas desde tu máquina; no necesitas Gradle (se usa `./gradlew`).
+**1.** Se verifican Docker y Compose v2 (obligatorios). Java 21 solo hace falta para ejecutar sin Docker o lanzar las pruebas desde la máquina local; no se necesita Gradle (se usa `./gradlew`).
 
 ```bash
 docker --version
@@ -414,7 +414,7 @@ java -version
 <details>
 <summary><strong>3. Configurar: variables de entorno (`.env`)</strong></summary>
 
-**1.** Copia el archivo de ejemplo. Es opcional: sin `.env` se usan los valores por defecto. El archivo `.env` está ignorado por git.
+**1.** Se copia el archivo de ejemplo. Es opcional: sin `.env` se usan los valores por defecto. El archivo `.env` está ignorado por git.
 
 ```bash
 cp .env.example .env
@@ -423,7 +423,7 @@ ls -la .env
 
 ![Copia de .env.example a .env](docs/images/05-configurar-copiar-env.png)
 
-**2.** Revisa y ajusta las variables.
+**2.** Se revisan y ajustan las variables.
 
 ```bash
 cat .env
@@ -433,7 +433,7 @@ cat .env
 
 | Variable | Valor por defecto | Para qué sirve |
 |---|---|---|
-| `APP_PORT` | `8080` | Puerto de la API, Swagger y el panel en tu máquina |
+| `APP_PORT` | `8080` | Puerto de la API, Swagger y el panel en la máquina local |
 | `MONGO_PORT` | `27017` | Puerto de MongoDB (para Compass o `mongosh` desde el host) |
 | `REDIS_PORT` | `6379` | Puerto de Redis |
 | `MONGO_EXPRESS_PORT` | `8081` | Puerto de Mongo Express |
@@ -450,7 +450,7 @@ cat .env
 <details>
 <summary><strong>4. Arrancar la aplicación (`./start.sh`)</strong></summary>
 
-**1.** Arranca todo con un comando. El script verifica Docker, carga `.env`, busca puertos libres, construye y levanta los contenedores, espera el healthcheck e imprime las URLs. Sin `--no-browser` abre además Swagger UI en tu navegador (con `open`, `xdg-open` o `cmd.exe`, según el sistema); aquí se usa `--no-browser` para que la captura sea reproducible. La primera vez descarga imágenes y compila, y puede tardar varios minutos; durante esa fase Docker muestra su propio progreso de construcción.
+**1.** Se arranca todo con un comando. El script verifica Docker, carga `.env`, busca puertos libres, construye y levanta los contenedores, espera el healthcheck e imprime las URLs. Sin `--no-browser` abre además Swagger UI en el navegador (con `open`, `xdg-open` o `cmd.exe`, según el sistema); aquí se usa `--no-browser` para que la captura sea reproducible. La primera vez descarga imágenes y compila, y puede tardar varios minutos; durante esa fase Docker muestra su propio progreso de construcción.
 
 ```bash
 ./start.sh --no-browser
@@ -458,7 +458,7 @@ cat .env
 
 ![Salida de start.sh](docs/images/07-arrancar-start.png)
 
-**2.** Comprueba el estado de los servicios (`app`, `mongo`, `redis`, `mongo-express`, `redisinsight`).
+**2.** Se comprueba el estado de los servicios (`app`, `mongo`, `redis`, `mongo-express`, `redisinsight`).
 
 ```bash
 docker compose ps
@@ -481,15 +481,15 @@ Después se liberó el puerto, se detuvo el stack con `./stop.sh` y se volvió a
 <details>
 <summary><strong>5. Swagger UI</strong></summary>
 
-**1.** Abre `http://localhost:8080/swagger-ui.html`. Arriba a la derecha está el selector de definición con los grupos **es** y **en** (aquí, el grupo `es`).
+**1.** Se abre `http://localhost:8080/swagger-ui.html`. Arriba a la derecha está el selector de definición con los grupos **es** y **en** (aquí, el grupo `es`).
 
 ![Swagger UI con el grupo es](docs/images/20-swagger-landing-es.png)
 
-**2.** Cambia al grupo **en**: las rutas pasan a `/api/v1/en/...`.
+**2.** Se cambia al grupo **en**: las rutas pasan a `/api/v1/en/...`.
 
 ![Swagger UI con el grupo en](docs/images/21-swagger-grupo-en.png)
 
-**3.** Despliega una operación (por ejemplo `POST /api/v1/en/franchises`): el cuerpo trae un ejemplo y cada campo sus valores por defecto y restricciones; abajo se documentan las respuestas 201, 400 y 409.
+**3.** Se despliega una operación (por ejemplo `POST /api/v1/en/franchises`): el cuerpo incluye un ejemplo y cada campo sus valores por defecto y restricciones; abajo se documentan las respuestas 201, 400 y 409.
 
 ![Ejemplo y esquema del cuerpo de POST franchises](docs/images/22-swagger-post-esquema.png)
 
@@ -506,7 +506,7 @@ Después se liberó el puerto, se detuvo el stack con `./stop.sh` y se volvió a
 <details>
 <summary><strong>6. API con curl (paso a paso)</strong></summary>
 
-**1.** Crea una franquicia y guarda su `id` (se requiere `jq`; si no lo tienes, copia el `id` de la respuesta).
+**1.** Se crea una franquicia y se guarda su `id` (se requiere `jq`; si no está disponible, se copia el `id` de la respuesta).
 
 ```bash
 API=http://localhost:8080/api/v1
@@ -526,7 +526,7 @@ curl -si -X POST $API/es/franquicias -H 'Content-Type: application/json' \
 
 ![Cabecera Location en la respuesta 201](docs/images/31-curl-02-location.png)
 
-**3.** Agrega una sucursal.
+**3.** Se agrega una sucursal.
 
 ```bash
 BID=$(curl -s -X POST $API/es/franquicias/$FID/sucursales -H 'Content-Type: application/json' \
@@ -536,7 +536,7 @@ echo $BID
 
 ![Crear sucursal](docs/images/32-curl-03-sucursal.png)
 
-**4.** Agrega un producto con stock inicial 100.
+**4.** Se agrega un producto con stock inicial 100.
 
 ```bash
 PID=$(curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos -H 'Content-Type: application/json' \
@@ -546,7 +546,7 @@ echo $PID
 
 ![Crear producto](docs/images/33-curl-04-producto.png)
 
-**5.** Agrega otro producto sin `en_name`: la respuesta lo devuelve como `null` y `name` cae al español.
+**5.** Se agrega otro producto sin `en_name`: la respuesta lo devuelve como `null` y `name` cae al español.
 
 ```bash
 curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos -H 'Content-Type: application/json' \
@@ -564,7 +564,7 @@ curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/mo
 
 ![Movimiento de stock correcto](docs/images/34-curl-05-movimiento-ok.png)
 
-**7.** Pedir más de lo disponible responde `409` con `available` y `requested` (mensaje en español). Los valores de `available` y `requested` dependen del stock del momento: en la captura el stock ya era 20 y se pidieron 50.
+**7.** Al pedir más de lo disponible, la API responde `409` con `available` y `requested` (mensaje en español). Los valores de `available` y `requested` dependen del stock del momento: en la captura el stock ya era 20 y se pidieron 50.
 
 ```bash
 curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/movimientos \
@@ -695,7 +695,7 @@ curl -s $BASE/$PC | jq '{es_name, stock, version}'
 <details>
 <summary><strong>8. Tiempo real (SSE y panel en vivo)</strong></summary>
 
-**1.** Abre el flujo de eventos con `curl -N`. Llega un comentario `heartbeat` (cada 15 s) y, al mover el stock desde otra terminal, un evento `UPDATE` con `id`, `event` y `data`. Aquí todo se hace en una sola terminal: el flujo corre en segundo plano 20 s (`timeout`) y a los 3 s se envía el movimiento.
+**1.** Se abre el flujo de eventos con `curl -N`. Llega un comentario `heartbeat` (cada 15 s) y, al mover el stock desde otra terminal, un evento `UPDATE` con `id`, `event` y `data`. Aquí todo se hace en una sola terminal: el flujo corre en segundo plano 20 s (`timeout`) y a los 3 s se envía el movimiento.
 
 ```bash
 timeout 20 curl -N -H 'Accept: text/event-stream' $API/es/eventos &
@@ -814,7 +814,7 @@ El panel está en `http://localhost:8080/admin` y, por defecto, **abierto** (ins
 
 ![Panel en inglés](docs/images/84-panel-idioma-en.png)
 
-**Con autenticación activada** (opcional). Reinicia solo el contenedor de la aplicación con la variable y luego vuelve a `/admin`:
+**Con autenticación activada** (opcional). Se reinicia solo el contenedor de la aplicación con la variable y luego se vuelve a `/admin`:
 
 ```bash
 ADMIN_AUTH_ENABLED=true docker compose up -d app
@@ -839,7 +839,7 @@ Para volver al acceso abierto: `docker compose up -d app` (sin la variable, o co
 
 ![Mongo Express: inicio](docs/images/120-mongo-express-inicio.png)
 
-**2.** Elige la base `franchises`: colecciones `franchises`, `branches`, `products` y `audit_logs`.
+**2.** Se elige la base `franchises`: colecciones `franchises`, `branches`, `products` y `audit_logs`.
 
 ![Mongo Express: colecciones de franchises](docs/images/121-mongo-express-coleccion-lista.png)
 
@@ -859,7 +859,7 @@ docker compose exec mongo mongosh franchises --quiet --eval 'db.products.countDo
 
 ![mongosh: conteos y franquicias activas](docs/images/100-mongo-activas-eliminadas.png)
 
-**6.** Días que faltan para la purga automática (la retención por defecto es de 30 días; ajusta el `30` si cambias `SOFT_DELETE_RETENTION`). Aquí hay un producto eliminado hace instantes: `daysLeft` es 30.
+**6.** Días que faltan para la purga automática (la retención por defecto es de 30 días; el `30` se ajusta si se cambia `SOFT_DELETE_RETENTION`). Aquí hay un producto eliminado hace instantes: `daysLeft` es 30.
 
 ```bash
 docker compose exec mongo mongosh franchises --quiet --eval 'db.products.aggregate([
@@ -893,14 +893,14 @@ docker compose exec mongo mongosh franchises --quiet --eval 'db.products.getInde
 
 ![mongosh: getIndexes con el TTL](docs/images/103-mongo-indices-ttl.png)
 
-Para una sesión interactiva usa `docker compose exec mongo mongosh franchises`. **MongoDB Compass**: conéctate a `mongodb://localhost:27017/franchises` (no se capturó por ser una aplicación de escritorio).
+Para una sesión interactiva se usa `docker compose exec mongo mongosh franchises`. **MongoDB Compass**: la conexión se hace a `mongodb://localhost:27017/franchises` (no se capturó por ser una aplicación de escritorio).
 
 </details>
 
 <details>
 <summary><strong>11. Redis: RedisInsight, redis-cli, métricas y fallback</strong></summary>
 
-**1.** **RedisInsight** (`http://localhost:5540`): la primera vez muestra la pantalla de términos de uso (EULA). **Debes aceptarla tú** en tu navegador; no se aceptó en esta guía, por lo que no hay capturas de su navegador de claves. Tras aceptarla, la base `franchises-redis` se registra sola (si no aparece, agrégala con host `redis` y puerto `6379`).
+**1.** **RedisInsight** (`http://localhost:5540`): la primera vez muestra la pantalla de términos de uso (EULA). Su aceptación corresponde a cada usuario y debe hacerse en el navegador; no se aceptó en esta guía, por lo que no hay capturas de su navegador de claves. Tras aceptarla, la base `franchises-redis` se registra sola (si no aparece, se agrega con host `redis` y puerto `6379`).
 
 ![RedisInsight: pantalla de términos](docs/images/130-redisinsight-eula.png)
 
@@ -967,7 +967,7 @@ docker compose start redis
 <details>
 <summary><strong>12. Pruebas</strong></summary>
 
-**1.** Ejecuta las pruebas (unitarias, de capa web e integración con Testcontainers; **requieren Docker en ejecución**). En la captura se usó `cleanTest test` para forzar la ejecución completa; con `./gradlew test` Gradle omite lo que no cambió. Resultado: `BUILD SUCCESSFUL`. Las líneas de registro de la aplicación intercaladas son el apagado de los contextos de prueba y la captura muestra el inicio y el final de la salida.
+**1.** Se ejecutan las pruebas (unitarias, de capa web e integración con Testcontainers; **requieren Docker en ejecución**). En la captura se usó `cleanTest test` para forzar la ejecución completa; con `./gradlew test` Gradle omite lo que no cambió. Resultado: `BUILD SUCCESSFUL`. Las líneas de registro de la aplicación intercaladas son el apagado de los contextos de prueba y la captura muestra el inicio y el final de la salida.
 
 ```bash
 ./gradlew cleanTest test
@@ -978,7 +978,7 @@ docker compose start redis
 **2.** Informe HTML en `build/reports/tests/test/index.html` (aquí: 191 pruebas, 0 fallos, 100 % de éxito; el número incluye las pruebas parametrizadas).
 
 ```text
-# abre el archivo en tu navegador
+# se abre el archivo en el navegador
 build/reports/tests/test/index.html
 ```
 
@@ -989,7 +989,7 @@ build/reports/tests/test/index.html
 <details>
 <summary><strong>13. Ejecución sin Docker (`./gradlew bootRun`)</strong></summary>
 
-**1.** Levanta solo MongoDB y Redis con Docker (aquí se detuvo antes el contenedor `app` para liberar el puerto 8080).
+**1.** Se levantan solo MongoDB y Redis con Docker (aquí se detuvo antes el contenedor `app` para liberar el puerto 8080).
 
 ```bash
 docker compose stop app
@@ -999,7 +999,7 @@ docker compose ps
 
 ![Solo MongoDB y Redis](docs/images/160-sin-docker-infra.png)
 
-**2.** Arranca la aplicación con Gradle (JDK 21). La captura muestra el inicio y termina en la línea `Started FranchisesApplication`; para detenerla usa `Ctrl+C`.
+**2.** Se arranca la aplicación con Gradle (JDK 21). La captura muestra el inicio y termina en la línea `Started FranchisesApplication`; para detenerla se usa `Ctrl+C`.
 
 ```bash
 ./gradlew bootRun
@@ -1037,7 +1037,7 @@ curl -s $API/es/franquicias | jq -c '.[] | {es_name, en_name}'
 
 ![stop.sh --purge](docs/images/91-detener-purge.png)
 
-**3.** Comprueba que no queda ningún contenedor del proyecto.
+**3.** Se comprueba que no queda ningún contenedor del proyecto.
 
 ```bash
 docker compose ps -a
@@ -1086,7 +1086,7 @@ terraform -chdir=infra/terraform/aws-app-runner fmt -check && echo "fmt: sin cam
 
 ![terraform validate y fmt (aws-app-runner)](docs/images/153-terraform-apprunner-validate.png)
 
-**5.** Variables: copia cada `terraform.tfvars.example` a `terraform.tfvars` y complétalo (`atlas_org_id`, etc.). Las claves y contraseñas **no** se escriben en el archivo: se exportan como `TF_VAR_*`.
+**5.** Variables: se copia cada `terraform.tfvars.example` a `terraform.tfvars` y se completa (`atlas_org_id`, etc.). Las claves y contraseñas **no** se escriben en el archivo: se exportan como `TF_VAR_*`.
 
 ```bash
 cp infra/terraform/atlas/terraform.tfvars.example infra/terraform/atlas/terraform.tfvars
@@ -1114,7 +1114,7 @@ export TF_VAR_atlas_private_key="..."
 export TF_VAR_admin_password="una-clave-de-12+-caracteres"
 # AWS: aws configure, o variables AWS_*
 
-# 1. Atlas (completa atlas_org_id en terraform.tfvars)
+# 1. Atlas (se completa atlas_org_id en terraform.tfvars)
 cd infra/terraform/atlas
 terraform init
 terraform plan
@@ -1163,7 +1163,7 @@ El despliegue en App Runner activa el login del panel por defecto (`admin_auth_e
 .\stop.ps1 -Purge          # detiene y borra los volúmenes
 ```
 
-Si PowerShell bloquea la ejecución de scripts, habilítala solo para la sesión actual con `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`. Para `.env`: `Copy-Item .env.example .env`. Los pasos de curl funcionan igual con `curl.exe` (usa `curl.exe`, no el alias `curl`) o desde WSL/Git Bash.
+Si PowerShell bloquea la ejecución de scripts, se habilita solo para la sesión actual con `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`. Para `.env`: `Copy-Item .env.example .env`. Los pasos de curl funcionan igual con `curl.exe` (con `curl.exe`, no con el alias `curl`) o desde WSL/Git Bash.
 
 </details>
 
@@ -1255,4 +1255,4 @@ Detalle en [CHANGELOG.md](CHANGELOG.md).
 - **MongoDB local de un solo nodo**: el contenedor no es un *replica set*; no hay alta disponibilidad ni transacciones multidocumento (no se necesitan: las operaciones críticas son de un solo documento).
 - **RedisInsight**: en el primer arranque muestra la pantalla de aceptación de la EULA; hay que aceptarla en el navegador.
 - **Despliegue en la nube no automatizado por CI/CD**: el workflow de GitHub Actions solo compila y prueba; el despliegue con Terraform se ejecuta manualmente y requiere credenciales propias de Atlas y AWS. El estado de Terraform es local.
-- **Panel y Mongo Express abiertos por defecto**: cualquiera con acceso a la red puede modificar datos. Fuera de un entorno local activa `ADMIN_AUTH_ENABLED=true` y `MONGO_EXPRESS_BASICAUTH=true` y cambia las credenciales por defecto (`admin` / `admin12345`).
+- **Panel y Mongo Express abiertos por defecto**: cualquiera con acceso a la red puede modificar datos. Fuera de un entorno local se deben activar `ADMIN_AUTH_ENABLED=true` y `MONGO_EXPRESS_BASICAUTH=true` y cambiar las credenciales por defecto (`admin` / `admin12345`).

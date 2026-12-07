@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) `MAYOR.MINOR.FIX`. Cada versión se desarrolla en una rama `tipo/x.y.z/titulo-descriptivo`.
 
+## [1.2.2] - Documentación en tercera persona impersonal
+
+Rama: `doc/1.2.2/impersonal-documentation-style`
+
+### Changed
+- Documentación reescrita en tercera persona impersonal (`README.md`, `GETTINGSTARTED.md`, `CHANGELOG.md`, `docs/PLAN.md` e `infra/terraform/README.md`): sin tuteo, imperativos dirigidos al lector ni posesivos de segunda persona. Se conservan comandos, URLs, imágenes y enlaces internos.
+
 ## [1.2.1] - Guía visual paso a paso
 
 Rama: `doc/1.2.1/readme-visual-guide`
@@ -13,7 +20,7 @@ Rama: `doc/1.2.1/readme-visual-guide`
 - Tabla de variables de `.env` y comandos de despliegue de Terraform listados como texto.
 
 ### Notes
-- No se ejecutaron `terraform plan`/`apply`, el envío a ECR ni App Runner (requieren credenciales propias de Atlas y AWS), ni `start.ps1`/`stop.ps1` (sin PowerShell); el README lo indica y los documenta como texto. La pantalla de términos de RedisInsight no se aceptó: debe aceptarla cada usuario.
+- No se ejecutaron `terraform plan`/`apply`, el envío a ECR ni App Runner (requieren credenciales propias de Atlas y AWS), ni `start.ps1`/`stop.ps1` (sin PowerShell); el README lo indica y los documenta como texto. La pantalla de términos de RedisInsight no se aceptó: su aceptación corresponde a cada usuario.
 
 ## [1.2.0] - Página «Base de datos» en el panel
 
