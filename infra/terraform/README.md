@@ -64,9 +64,11 @@ REGION=us-east-1
 
 aws ecr get-login-password --region "$REGION" \
   | docker login --username AWS --password-stdin "${ECR_URL%%/*}"
-docker build -t "$ECR_URL:latest" .
+docker build --platform linux/amd64 -t "$ECR_URL:latest" .
 docker push "$ECR_URL:latest"
 ```
+
+App Runner solo ejecuta imágenes `linux/amd64`; `--platform` es necesario al construir desde Apple Silicon (arm64).
 
 ## 4. Desplegar App Runner
 
