@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: franchises-api
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/franchises}
+
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  soft-delete:
+    retention: ${SOFT_DELETE_RETENTION:30d}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
