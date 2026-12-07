@@ -19,5 +19,6 @@ abstract class RedisIntegrationTest extends MongoIntegrationTest {
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(REDIS_PORT));
         registry.add("app.cache.enabled", () -> "true");
+        registry.add("app.events.redis-enabled", () -> "true");
     }
 }
