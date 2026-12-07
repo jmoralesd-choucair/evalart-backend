@@ -9,7 +9,6 @@ build
 docs
 infra
 *.md
-.claude
 Dockerfile
 docker-compose.yml
 .dockerignore

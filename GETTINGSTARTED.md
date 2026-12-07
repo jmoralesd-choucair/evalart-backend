@@ -132,12 +132,12 @@ curl -s -X POST $API/es/franquicias/$FID/sucursales/$BID/productos/$PID/stock/mo
 
 ```json
 {
-  "type": "about:blank",
   "title": "Conflicto",
   "status": 409,
   "detail": "Stock insuficiente: solo quedan 20 unidades disponibles y se solicitaron 50.",
   "available": 20,
-  "requested": 50
+  "requested": 50,
+  "instance": "/api/v1/es/franquicias/<FID>/sucursales/<BID>/productos/<PID>/stock/movimientos"
 }
 ```
 

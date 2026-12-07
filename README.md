@@ -253,12 +253,12 @@ Stock insuficiente en español (`POST /api/v1/es/.../stock/movimientos` con `{"d
 
 ```json
 {
-  "type": "about:blank",
   "title": "Conflicto",
   "status": 409,
   "detail": "Stock insuficiente: solo quedan 15 unidades disponibles y se solicitaron 20.",
   "available": 15,
-  "requested": 20
+  "requested": 20,
+  "instance": "/api/v1/es/franquicias/{franchiseId}/sucursales/{branchId}/productos/{productId}/stock/movimientos"
 }
 ```
 
@@ -266,12 +266,12 @@ El mismo error en inglés (`POST /api/v1/en/.../stock/movements`):
 
 ```json
 {
-  "type": "about:blank",
   "title": "Conflict",
   "status": 409,
   "detail": "Insufficient stock: only 15 units available, 20 requested.",
   "available": 15,
-  "requested": 20
+  "requested": 20,
+  "instance": "/api/v1/en/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock/movements"
 }
 ```
 
